@@ -1,0 +1,200 @@
+ASxxxx Linker V05.50.4-SDLD,  page 1.
+Hexadecimal  [32-Bits]
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+.  .ABS.                            00000000    00000000 =           0. bytes (ABS,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+     00000000  .__.ABS.                           divsigned
+     00000000  l__BSEG                         
+     00000000  l__BSS                          
+     00000000  l__CABS                         
+     00000000  l__DABS                         
+     00000000  l__GSINIT                       
+     00000000  l__HEADER                       
+     00000000  l__HEAP                         
+     00000000  s__CABS                         
+     00000000  s__DABS                         
+     00000000  s__HEADER                       
+     00000000  s__HEADER0                      
+     00000001  l__GSFINAL                      
+     00000002  l__INITIALIZED                  
+     00000002  l__INITIALIZER                  
+     00000010  l__HEADER0                      
+     000000E3  l__HOME                         
+     0000016B  l__DATA                         
+     00000D6E  l__CODE                         
+     00004010  s__CODE                         
+     00004D7E  s__INITIALIZER                  
+     00004D80  s__HOME                         
+     00004E63  s__GSFINAL                      
+     00004E63  s__GSINIT                       
+     0000C000  s__DATA                         
+     0000C16B  s__INITIALIZED                  
+     0000C16D  s__BSEG                         
+     0000C16D  s__BSS                          
+     0000C16D  s__HEAP                         
+
+ASxxxx Linker V05.50.4-SDLD,  page 2.
+Hexadecimal  [32-Bits]
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+_CODE                               00004010    00000D6E =        3438. bytes (REL,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+     00004032  _eng_init                          engine_msx
+     00004036  _eng_cls                           engine_msx
+     0000403A  _eng_puts                          engine_msx
+     000040B5  _vdp_set_mode                      vdp
+     00004250  _vdp_set_color                     vdp
+     00004264  _vdp_set_g1_color                  vdp
+     00004282  _vdp_putchar                       vdp
+     000042B0  _vdp_print                         vdp
+     000042E8  _vdp_set_pattern                   vdp
+     000042FB  _vdp_set_tiles                     vdp
+     00004339  _vdp_plot                          vdp
+     000043B3  _vdp_mc_plot                       vdp
+     00004432  _vdp_sprite_config                 vdp
+     00004455  _vdp_sprite_pattern8               vdp
+     00004467  _vdp_sprite_pattern16              vdp
+     000044B9  _vdp_sprite                        vdp
+     000044EA  _vdp_sprite_hide                   vdp
+     000044FB  _vdp_sprites_clear                 vdp
+     00004516  _vdp_wait_vsync                    vdp
+     0000451C  _psg_write                         psg
+     0000453A  _psg_read                          psg
+     0000453F  _psg_silence                       psg
+     00004560  _psg_tone                          psg
+     00004574  _psg_note                          psg
+     000045A2  _psg_volume                        psg
+     000045AD  _psg_tone_enable                   psg
+     000045D7  _psg_noise_enable                  psg
+     00004603  _psg_noise                         psg
+     0000460B  _psg_envelope                      psg
+     0000462A  _map_set                           tilemap
+     00004640  _map_draw                          tilemap
+     0000474B  _road_init                         road
+     0000480A  _road_track                        road
+     000049DB  _road_render                       road
+     00004CBB  _game_main                         main
+     00004CDF  __divuchar                         divunsigned
+     00004CE1  __divu8                            divunsigned
+     00004CE4  __divu16                           divunsigned
+     00004CE4  __divuint                          divunsigned
+     00004D13  __moduchar                         modunsigned
+     00004D1A  __moduint                          modunsigned
+     00004D1F  __mulint                           mul
+     00004D21  __mul16                            mul
+     00004D36  ___memcpy                          memcpy
+     00004D36  _memcpy                            memcpy
+     00004D44  __divschar                         divsigned
+     00004D46  __div8                             divsigned
+     00004D4A  __div_signexte                     divsigned
+     00004D4E  __div16                            divsigned
+     00004D4E  __divsint                          divsigned
+ASxxxx Linker V05.50.4-SDLD,  page 3.
+Hexadecimal  [32-Bits]
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+_CODE                               00004010    00000D6E =        3438. bytes (REL,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+     00004D74  __get_remainder                    divsigned
+ASxxxx Linker V05.50.4-SDLD,  page 4.
+Hexadecimal  [32-Bits]
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+_HEADER0                            00000000    00000010 =          16. bytes (ABS,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD,  page 5.
+Hexadecimal  [32-Bits]
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+_INITIALIZER                        00004D7E    00000002 =           2. bytes (REL,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD,  page 6.
+Hexadecimal  [32-Bits]
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+_HOME                               00004D80    000000E3 =         227. bytes (REL,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+     00004D80  __mullong                          _mullong
+
+ASxxxx Linker V05.50.4-SDLD,  page 7.
+Hexadecimal  [32-Bits]
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+_GSFINAL                            00004E63    00000001 =           1. bytes (REL,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD,  page 8.
+Hexadecimal  [32-Bits]
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+_DATA                               0000C000    0000016B =         363. bytes (REL,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD,  page 9.
+Hexadecimal  [32-Bits]
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+_INITIALIZED                        0000C16B    00000002 =           2. bytes (REL,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD,  page 10.
+
+Files Linked                              [ module(s) ]
+
+build/msx/hello/crt0_msx.rel              [ crt0 ]
+build/msx/hello/engine_msx.rel            [ engine_msx ]
+build/msx/hello/vdp.rel                   [ vdp ]
+build/msx/hello/psg.rel                   [ psg ]
+build/msx/hello/tilemap.rel               [ tilemap ]
+build/msx/hello/road.rel                  [ road ]
+build/msx/hello/main.rel                  [ main ]
+
+
+Libraries Linked                          [ object file ]
+
+/opt/homebrew/bin/../share/sdcc/lib/z80/z80.lib
+                                          [ divunsigned.rel ]
+/opt/homebrew/bin/../share/sdcc/lib/z80/z80.lib
+                                          [ modunsigned.rel ]
+/opt/homebrew/bin/../share/sdcc/lib/z80/z80.lib
+                                          [ mul.rel ]
+/opt/homebrew/bin/../share/sdcc/lib/z80/z80.lib
+                                          [ memcpy.rel ]
+/opt/homebrew/bin/../share/sdcc/lib/z80/z80.lib
+                                          [ _mullong.rel ]
+/opt/homebrew/bin/../share/sdcc/lib/z80/z80.lib
+                                          [ divsigned.rel ]
+
+ASxxxx Linker V05.50.4-SDLD,  page 11.
+
+User Base Address Definitions
+
+_CODE = 0x4010
+_DATA = 0xc000
+
+

@@ -1,0 +1,880 @@
+                                      1 ;--------------------------------------------------------
+                                      2 ; File Created by SDCC : free open source ISO C Compiler
+                                      3 ; Version 4.6.0 #16555 (Mac OS X ppc)
+                                      4 ;--------------------------------------------------------
+                                      5 	.module road
+                                      6 	
+                                      7 	.optsdcc -mz80 sdcccall(1)
+                                      8 ;--------------------------------------------------------
+                                      9 ; Public variables in this module
+                                     10 ;--------------------------------------------------------
+                                     11 	.globl _vdp_set_tiles
+                                     12 	.globl _vdp_set_pattern
+                                     13 	.globl _vdp_set_g1_color
+                                     14 	.globl _vdp_set_color
+                                     15 	.globl _vdp_set_mode
+                                     16 	.globl _road_init
+                                     17 	.globl _road_track
+                                     18 	.globl _road_render
+                                     19 ;--------------------------------------------------------
+                                     20 ; special function registers
+                                     21 ;--------------------------------------------------------
+                                     22 ;--------------------------------------------------------
+                                     23 ; ram data
+                                     24 ;--------------------------------------------------------
+                                     25 	.area _DATA
+    00000000                         26 _cfg:
+    00000000                         27 	.ds 14
+    0000000E                         28 _track:
+    0000000E                         29 	.ds 2
+    00000010                         30 _total:
+    00000010                         31 	.ds 2
+    00000012                         32 _segAt:
+    00000012                         33 	.ds 256
+    00000112                         34 _hw:
+    00000112                         35 	.ds 22
+    00000128                         36 _zstep:
+    00000128                         37 	.ds 22
+    0000013E                         38 _skyrow:
+    0000013E                         39 	.ds 32
+    0000015E                         40 _hill_view:
+    0000015E                         41 	.ds 2
+                                     42 ;--------------------------------------------------------
+                                     43 ; ram data
+                                     44 ;--------------------------------------------------------
+                                     45 	.area _INITIALIZED
+                                     46 ;--------------------------------------------------------
+                                     47 ; absolute ram data
+                                     48 ;--------------------------------------------------------
+                                     49 	.area _DABS (ABS)
+                                     50 	.area _DABS (ABS)
+                                     51 ;--------------------------------------------------------
+                                     52 ; global & static initialisations
+                                     53 ;--------------------------------------------------------
+                                     54 	.area _HOME
+                                     55 	.area _GSINIT
+                                     56 	.area _GSFINAL
+                                     57 	.area _GSINIT
+                                     58 ;--------------------------------------------------------
+                                     59 ; Home
+                                     60 ;--------------------------------------------------------
+                                     61 	.area _HOME
+                                     62 	.area _HOME
+                                     63 ;--------------------------------------------------------
+                                     64 ; code
+                                     65 ;--------------------------------------------------------
+                                     66 	.area _CODE
+                                     67 ;engine/src/msx/road.c:47: void road_init(const road_config_t *c)
+                                     68 ;	---------------------------------
+                                     69 ; Function road_init
+                                     70 ; ---------------------------------
+    00000000                         71 _road_init::
+    00000000 EB               [ 4]   72 	ex	de, hl
+                                     73 ;engine/src/msx/road.c:50: cfg = *c;
+    00000001 21 0E 00         [10]   74 	ld	hl, #0x000e
+    00000004 E5               [11]   75 	push	hl
+    00000005 21r00r00         [10]   76 	ld	hl, #_cfg
+    00000008 CDr00r00         [17]   77 	call	___memcpy
+                                     78 ;engine/src/msx/road.c:52: vdp_set_mode(VDP_GRAPHIC1);
+    0000000B 3E 01            [ 7]   79 	ld	a, #0x01
+    0000000D CDr00r00         [17]   80 	call	_vdp_set_mode
+                                     81 ;engine/src/msx/road.c:53: vdp_set_color(15, cfg.c_sky);
+    00000010 21r07r00         [10]   82 	ld	hl, #(_cfg + 7)
+    00000013 6E               [ 7]   83 	ld	l, (hl)
+    00000014 3E 0F            [ 7]   84 	ld	a, #0x0f
+    00000016 CDr00r00         [17]   85 	call	_vdp_set_color
+                                     86 ;engine/src/msx/road.c:55: vdp_set_pattern(RT_SKY,     PAT_BLANK);
+    00000019 11rAFr00         [10]   87 	ld	de, #_PAT_BLANK
+    0000001C AF               [ 4]   88 	xor	a, a
+    0000001D CDr00r00         [17]   89 	call	_vdp_set_pattern
+                                     90 ;engine/src/msx/road.c:56: vdp_set_pattern(RT_GRASS1,  PAT_SOLID);
+    00000020 11rB7r00         [10]   91 	ld	de, #_PAT_SOLID+0
+    00000023 D5               [11]   92 	push	de
+    00000024 3E 08            [ 7]   93 	ld	a, #0x08
+    00000026 CDr00r00         [17]   94 	call	_vdp_set_pattern
+    00000029 D1               [10]   95 	pop	de
+                                     96 ;engine/src/msx/road.c:57: vdp_set_pattern(RT_GRASS2,  PAT_SOLID);
+    0000002A D5               [11]   97 	push	de
+    0000002B 3E 10            [ 7]   98 	ld	a, #0x10
+    0000002D CDr00r00         [17]   99 	call	_vdp_set_pattern
+    00000030 D1               [10]  100 	pop	de
+                                    101 ;engine/src/msx/road.c:58: vdp_set_pattern(RT_ROAD,    PAT_SOLID);
+    00000031 D5               [11]  102 	push	de
+    00000032 3E 18            [ 7]  103 	ld	a, #0x18
+    00000034 CDr00r00         [17]  104 	call	_vdp_set_pattern
+    00000037 D1               [10]  105 	pop	de
+                                    106 ;engine/src/msx/road.c:59: vdp_set_pattern(RT_RUMBLE1, PAT_SOLID);
+    00000038 D5               [11]  107 	push	de
+    00000039 3E 20            [ 7]  108 	ld	a, #0x20
+    0000003B CDr00r00         [17]  109 	call	_vdp_set_pattern
+    0000003E D1               [10]  110 	pop	de
+                                    111 ;engine/src/msx/road.c:60: vdp_set_pattern(RT_RUMBLE2, PAT_SOLID);
+    0000003F D5               [11]  112 	push	de
+    00000040 3E 28            [ 7]  113 	ld	a, #0x28
+    00000042 CDr00r00         [17]  114 	call	_vdp_set_pattern
+    00000045 D1               [10]  115 	pop	de
+                                    116 ;engine/src/msx/road.c:61: vdp_set_pattern(RT_LINE,    PAT_SOLID);
+    00000046 3E 30            [ 7]  117 	ld	a, #0x30
+    00000048 CDr00r00         [17]  118 	call	_vdp_set_pattern
+                                    119 ;engine/src/msx/road.c:64: vdp_set_g1_color(0, cfg.c_sky,     cfg.c_sky);
+    0000004B 3Ar07r00         [13]  120 	ld	a, (#(_cfg + 7) + 0)
+    0000004E F5               [11]  121 	push	af
+    0000004F 33               [ 6]  122 	inc	sp
+    00000050 6F               [ 4]  123 	ld	l, a
+    00000051 AF               [ 4]  124 	xor	a, a
+    00000052 CDr00r00         [17]  125 	call	_vdp_set_g1_color
+                                    126 ;engine/src/msx/road.c:65: vdp_set_g1_color(1, cfg.c_grass1,  cfg.c_grass1);
+    00000055 3Ar08r00         [13]  127 	ld	a, (#_cfg + 8)
+    00000058 F5               [11]  128 	push	af
+    00000059 33               [ 6]  129 	inc	sp
+    0000005A 6F               [ 4]  130 	ld	l, a
+    0000005B 3E 01            [ 7]  131 	ld	a, #0x01
+    0000005D CDr00r00         [17]  132 	call	_vdp_set_g1_color
+                                    133 ;engine/src/msx/road.c:66: vdp_set_g1_color(2, cfg.c_grass2,  cfg.c_grass2);
+    00000060 3Ar09r00         [13]  134 	ld	a, (#_cfg + 9)
+    00000063 F5               [11]  135 	push	af
+    00000064 33               [ 6]  136 	inc	sp
+    00000065 6F               [ 4]  137 	ld	l, a
+    00000066 3E 02            [ 7]  138 	ld	a, #0x02
+    00000068 CDr00r00         [17]  139 	call	_vdp_set_g1_color
+                                    140 ;engine/src/msx/road.c:67: vdp_set_g1_color(3, cfg.c_road,    cfg.c_road);
+    0000006B 3Ar0Ar00         [13]  141 	ld	a, (#_cfg + 10)
+    0000006E F5               [11]  142 	push	af
+    0000006F 33               [ 6]  143 	inc	sp
+    00000070 6F               [ 4]  144 	ld	l, a
+    00000071 3E 03            [ 7]  145 	ld	a, #0x03
+    00000073 CDr00r00         [17]  146 	call	_vdp_set_g1_color
+                                    147 ;engine/src/msx/road.c:68: vdp_set_g1_color(4, cfg.c_rumble1, cfg.c_rumble1);
+    00000076 3Ar0Br00         [13]  148 	ld	a, (#_cfg + 11)
+    00000079 F5               [11]  149 	push	af
+    0000007A 33               [ 6]  150 	inc	sp
+    0000007B 6F               [ 4]  151 	ld	l, a
+    0000007C 3E 04            [ 7]  152 	ld	a, #0x04
+    0000007E CDr00r00         [17]  153 	call	_vdp_set_g1_color
+                                    154 ;engine/src/msx/road.c:69: vdp_set_g1_color(5, cfg.c_rumble2, cfg.c_rumble2);
+    00000081 3Ar0Cr00         [13]  155 	ld	a, (#_cfg + 12)
+    00000084 F5               [11]  156 	push	af
+    00000085 33               [ 6]  157 	inc	sp
+    00000086 6F               [ 4]  158 	ld	l, a
+    00000087 3E 05            [ 7]  159 	ld	a, #0x05
+    00000089 CDr00r00         [17]  160 	call	_vdp_set_g1_color
+                                    161 ;engine/src/msx/road.c:70: vdp_set_g1_color(6, cfg.c_line,    cfg.c_line);
+    0000008C 3Ar0Dr00         [13]  162 	ld	a, (#_cfg + 13)
+    0000008F F5               [11]  163 	push	af
+    00000090 33               [ 6]  164 	inc	sp
+    00000091 6F               [ 4]  165 	ld	l, a
+    00000092 3E 06            [ 7]  166 	ld	a, #0x06
+    00000094 CDr00r00         [17]  167 	call	_vdp_set_g1_color
+                                    168 ;engine/src/msx/road.c:72: for (i = 0; i < 32; i++)
+    00000097 01r3Er01         [10]  169 	ld	bc, #_skyrow+0
+    0000009A 1E 00            [ 7]  170 	ld	e, #0x00
+    0000009C                        171 00102$:
+                                    172 ;engine/src/msx/road.c:73: skyrow[i] = RT_SKY;
+    0000009C 6B               [ 4]  173 	ld	l, e
+    0000009D 26 00            [ 7]  174 	ld	h, #0x00
+    0000009F 09               [11]  175 	add	hl, bc
+    000000A0 36 00            [10]  176 	ld	(hl), #0x00
+                                    177 ;engine/src/msx/road.c:72: for (i = 0; i < 32; i++)
+    000000A2 1C               [ 4]  178 	inc	e
+    000000A3 7B               [ 4]  179 	ld	a, e
+    000000A4 D6 20            [ 7]  180 	sub	a, #0x20
+    000000A6 38 F4            [12]  181 	jr	c, 00102$
+                                    182 ;engine/src/msx/road.c:75: hill_view = 0;
+    000000A8 21 00 00         [10]  183 	ld	hl, #0x0000
+    000000AB 22r5Er01         [16]  184 	ld	(_hill_view), hl
+                                    185 ;engine/src/msx/road.c:76: }
+    000000AE C9               [10]  186 	ret
+    000000AF                        187 _PAT_BLANK:
+    000000AF 00                     188 	.db #0x00	; 0
+    000000B0 00                     189 	.db #0x00	; 0
+    000000B1 00                     190 	.db #0x00	; 0
+    000000B2 00                     191 	.db #0x00	; 0
+    000000B3 00                     192 	.db #0x00	; 0
+    000000B4 00                     193 	.db #0x00	; 0
+    000000B5 00                     194 	.db #0x00	; 0
+    000000B6 00                     195 	.db #0x00	; 0
+    000000B7                        196 _PAT_SOLID:
+    000000B7 FF                     197 	.db #0xff	; 255
+    000000B8 FF                     198 	.db #0xff	; 255
+    000000B9 FF                     199 	.db #0xff	; 255
+    000000BA FF                     200 	.db #0xff	; 255
+    000000BB FF                     201 	.db #0xff	; 255
+    000000BC FF                     202 	.db #0xff	; 255
+    000000BD FF                     203 	.db #0xff	; 255
+    000000BE FF                     204 	.db #0xff	; 255
+                                    205 ;engine/src/msx/road.c:78: void road_track(const road_seg_t *segs, uint8_t n)
+                                    206 ;	---------------------------------
+                                    207 ; Function road_track
+                                    208 ; ---------------------------------
+    000000BF                        209 _road_track::
+    000000BF DD E5            [15]  210 	push	ix
+    000000C1 DD 21 00 00      [14]  211 	ld	ix,	#0
+    000000C5 DD 39            [15]  212 	add	ix, sp
+    000000C7 F5               [11]  213 	push	af
+    000000C8 F5               [11]  214 	push	af
+    000000C9 4D               [ 4]  215 	ld	c, l
+    000000CA 44               [ 4]  216 	ld	b, h
+                                    217 ;engine/src/msx/road.c:81: uint16_t z = 0;
+    000000CB AF               [ 4]  218 	xor	a, a
+    000000CC DD 77 FE         [19]  219 	ld	-2 (ix), a
+    000000CF DD 77 FF         [19]  220 	ld	-1 (ix), a
+                                    221 ;engine/src/msx/road.c:82: track = segs;
+    000000D2 ED 43r0Er00      [20]  222 	ld	(_track), bc
+                                    223 ;engine/src/msx/road.c:83: total = 0;
+    000000D6 21 00 00         [10]  224 	ld	hl, #0x0000
+    000000D9 22r10r00         [16]  225 	ld	(_total), hl
+                                    226 ;engine/src/msx/road.c:84: for (s = 0; s < n; s++)
+    000000DC DD 36 FD 00      [19]  227 	ld	-3 (ix), #0x00
+    000000E0                        228 00110$:
+                                    229 ;engine/src/msx/road.c:85: total += segs[s].length;
+    000000E0 ED 5Br10r00      [20]  230 	ld	de, (_total)
+                                    231 ;engine/src/msx/road.c:84: for (s = 0; s < n; s++)
+    000000E4 DD 7E FD         [19]  232 	ld	a, -3 (ix)
+    000000E7 DD 96 04         [19]  233 	sub	a, 4 (ix)
+    000000EA 30 18            [12]  234 	jr	nc, 00101$
+                                    235 ;engine/src/msx/road.c:85: total += segs[s].length;
+    000000EC D5               [11]  236 	push	de
+    000000ED DD 5E FD         [19]  237 	ld	e, -3 (ix)
+    000000F0 16 00            [ 7]  238 	ld	d, #0x00
+    000000F2 6B               [ 4]  239 	ld	l, e
+    000000F3 62               [ 4]  240 	ld	h, d
+    000000F4 29               [11]  241 	add	hl, hl
+    000000F5 19               [11]  242 	add	hl, de
+    000000F6 D1               [10]  243 	pop	de
+    000000F7 09               [11]  244 	add	hl, bc
+    000000F8 6E               [ 7]  245 	ld	l, (hl)
+    000000F9 26 00            [ 7]  246 	ld	h, #0x00
+    000000FB 19               [11]  247 	add	hl, de
+    000000FC 22r10r00         [16]  248 	ld	(_total), hl
+                                    249 ;engine/src/msx/road.c:84: for (s = 0; s < n; s++)
+    000000FF DD 34 FD         [23]  250 	inc	-3 (ix)
+    00000102 18 DC            [12]  251 	jr	00110$
+    00000104                        252 00101$:
+                                    253 ;engine/src/msx/road.c:86: if (total > 256)
+    00000104 AF               [ 4]  254 	xor	a, a
+    00000105 BB               [ 4]  255 	cp	a, e
+    00000106 3E 01            [ 7]  256 	ld	a, #0x01
+    00000108 9A               [ 4]  257 	sbc	a, d
+    00000109 30 06            [12]  258 	jr	nc, 00135$
+                                    259 ;engine/src/msx/road.c:87: total = 256;
+    0000010B 21 00 01         [10]  260 	ld	hl, #0x0100
+    0000010E 22r10r00         [16]  261 	ld	(_total), hl
+                                    262 ;engine/src/msx/road.c:89: for (s = 0; s < n && z < total; s++) {
+    00000111                        263 00135$:
+    00000111 11r12r00         [10]  264 	ld	de, #_segAt+0
+    00000114 DD 36 FC 00      [19]  265 	ld	-4 (ix), #0x00
+    00000118                        266 00114$:
+    00000118 DD 7E FC         [19]  267 	ld	a, -4 (ix)
+    0000011B DD 96 04         [19]  268 	sub	a, 4 (ix)
+    0000011E 30 4F            [12]  269 	jr	nc, 00116$
+    00000120 21r10r00         [10]  270 	ld	hl, #_total
+    00000123 DD 7E FE         [19]  271 	ld	a, -2 (ix)
+    00000126 96               [ 7]  272 	sub	a, (hl)
+    00000127 DD 7E FF         [19]  273 	ld	a, -1 (ix)
+    0000012A 23               [ 6]  274 	inc	hl
+    0000012B 9E               [ 7]  275 	sbc	a, (hl)
+    0000012C 30 41            [12]  276 	jr	nc, 00116$
+                                    277 ;engine/src/msx/road.c:90: uint8_t k = segs[s].length;
+    0000012E D5               [11]  278 	push	de
+    0000012F DD 5E FC         [19]  279 	ld	e, -4 (ix)
+    00000132 16 00            [ 7]  280 	ld	d, #0x00
+    00000134 6B               [ 4]  281 	ld	l, e
+    00000135 62               [ 4]  282 	ld	h, d
+    00000136 29               [11]  283 	add	hl, hl
+    00000137 19               [11]  284 	add	hl, de
+    00000138 D1               [10]  285 	pop	de
+    00000139 09               [11]  286 	add	hl, bc
+    0000013A 7E               [ 7]  287 	ld	a, (hl)
+    0000013B DD 77 FD         [19]  288 	ld	-3 (ix), a
+                                    289 ;engine/src/msx/road.c:91: while (k-- && z < total)
+    0000013E                        290 00105$:
+    0000013E DD 7E FD         [19]  291 	ld	a, -3 (ix)
+    00000141 DD 35 FD         [23]  292 	dec	-3 (ix)
+    00000144 B7               [ 4]  293 	or	a, a
+    00000145 28 23            [12]  294 	jr	z, 00137$
+    00000147 21r10r00         [10]  295 	ld	hl, #_total
+    0000014A DD 7E FE         [19]  296 	ld	a, -2 (ix)
+    0000014D 96               [ 7]  297 	sub	a, (hl)
+    0000014E DD 7E FF         [19]  298 	ld	a, -1 (ix)
+    00000151 23               [ 6]  299 	inc	hl
+    00000152 9E               [ 7]  300 	sbc	a, (hl)
+    00000153 30 15            [12]  301 	jr	nc, 00137$
+                                    302 ;engine/src/msx/road.c:92: segAt[z++] = s;
+    00000155 DD 6E FE         [19]  303 	ld	l, -2 (ix)
+    00000158 DD 66 FF         [19]  304 	ld	h, -1 (ix)
+    0000015B 19               [11]  305 	add	hl, de
+    0000015C DD 34 FE         [23]  306 	inc	-2 (ix)
+    0000015F 20 03            [12]  307 	jr	nz, 00193$
+    00000161 DD 34 FF         [23]  308 	inc	-1 (ix)
+    00000164                        309 00193$:
+    00000164 DD 7E FC         [19]  310 	ld	a, -4 (ix)
+    00000167 77               [ 7]  311 	ld	(hl), a
+    00000168 18 D4            [12]  312 	jr	00105$
+    0000016A                        313 00137$:
+                                    314 ;engine/src/msx/road.c:89: for (s = 0; s < n && z < total; s++) {
+    0000016A DD 34 FC         [23]  315 	inc	-4 (ix)
+    0000016D 18 A9            [12]  316 	jr	00114$
+    0000016F                        317 00116$:
+                                    318 ;engine/src/msx/road.c:94: }
+    0000016F DD F9            [10]  319 	ld	sp, ix
+    00000171 DD E1            [14]  320 	pop	ix
+    00000173 E1               [10]  321 	pop	hl
+    00000174 33               [ 6]  322 	inc	sp
+    00000175 E9               [ 4]  323 	jp	(hl)
+                                    324 ;engine/src/msx/road.c:96: static void compute_tables(uint8_t rows)
+                                    325 ;	---------------------------------
+                                    326 ; Function compute_tables
+                                    327 ; ---------------------------------
+    00000176                        328 _compute_tables:
+    00000176 DD E5            [15]  329 	push	ix
+    00000178 DD 21 00 00      [14]  330 	ld	ix,	#0
+    0000017C DD 39            [15]  331 	add	ix, sp
+    0000017E 21 F2 FF         [10]  332 	ld	hl, #-14
+    00000181 39               [11]  333 	add	hl, sp
+    00000182 F9               [ 6]  334 	ld	sp, hl
+    00000183 DD 77 FE         [19]  335 	ld	-2 (ix), a
+                                    336 ;engine/src/msx/road.c:99: uint8_t span = (rows > 1) ? (rows - 1) : 1;
+    00000186 3E 01            [ 7]  337 	ld	a, #0x01
+    00000188 DD 96 FE         [19]  338 	sub	a, -2 (ix)
+    0000018B 30 06            [12]  339 	jr	nc, 00107$
+    0000018D DD 5E FE         [19]  340 	ld	e, -2 (ix)
+    00000190 1D               [ 4]  341 	dec	e
+    00000191 18 03            [12]  342 	jr	00108$
+    00000193                        343 00107$:
+    00000193 11 01 00         [10]  344 	ld	de, #0x0001
+    00000196                        345 00108$:
+    00000196 DD 73 F2         [19]  346 	ld	-14 (ix), e
+                                    347 ;engine/src/msx/road.c:100: for (r = 0; r < rows; r++) {
+    00000199 DD 36 FF 00      [19]  348 	ld	-1 (ix), #0x00
+    0000019D                        349 00103$:
+    0000019D DD 7E FF         [19]  350 	ld	a, -1 (ix)
+    000001A0 DD 96 FE         [19]  351 	sub	a, -2 (ix)
+    000001A3 D2r8Br02         [10]  352 	jp	nc, 00105$
+                                    353 ;engine/src/msx/road.c:101: hw[r] = cfg.far_hw +
+    000001A6 3Er12            [ 7]  354 	ld	a, #<(_hw)
+    000001A8 DD 86 FF         [19]  355 	add	a, -1 (ix)
+    000001AB DD 77 F3         [19]  356 	ld	-13 (ix), a
+    000001AE 3Es01            [ 7]  357 	ld	a, #>(_hw)
+    000001B0 CE 00            [ 7]  358 	adc	a, #0x00
+    000001B2 DD 77 F4         [19]  359 	ld	-12 (ix), a
+    000001B5 3Ar02r00         [13]  360 	ld	a, (#_cfg + 2)
+    000001B8 DD 77 F5         [19]  361 	ld	-11 (ix), a
+                                    362 ;engine/src/msx/road.c:102: (uint8_t)((uint16_t)(cfg.near_hw - cfg.far_hw) * (span - r) / span);
+    000001BB 3Ar01r00         [13]  363 	ld	a, (#_cfg + 1)
+    000001BE DD 77 F8         [19]  364 	ld	-8 (ix), a
+    000001C1 DD 36 F9 00      [19]  365 	ld	-7 (ix), #0x00
+    000001C5 DD 7E F5         [19]  366 	ld	a, -11 (ix)
+    000001C8 DD 77 FA         [19]  367 	ld	-6 (ix), a
+    000001CB DD 36 FB 00      [19]  368 	ld	-5 (ix), #0x00
+    000001CF DD 7E F8         [19]  369 	ld	a, -8 (ix)
+    000001D2 DD 96 FA         [19]  370 	sub	a, -6 (ix)
+    000001D5 DD 77 FC         [19]  371 	ld	-4 (ix), a
+    000001D8 9F               [ 4]  372 	sbc	a, a
+    000001D9 DD 77 FD         [19]  373 	ld	-3 (ix), a
+    000001DC DD 7E FC         [19]  374 	ld	a, -4 (ix)
+    000001DF DD 77 F6         [19]  375 	ld	-10 (ix), a
+    000001E2 DD 7E FD         [19]  376 	ld	a, -3 (ix)
+    000001E5 DD 77 F7         [19]  377 	ld	-9 (ix), a
+    000001E8 DD 7E F2         [19]  378 	ld	a, -14 (ix)
+    000001EB DD 77 F8         [19]  379 	ld	-8 (ix), a
+    000001EE DD 36 F9 00      [19]  380 	ld	-7 (ix), #0x00
+    000001F2 DD 7E FF         [19]  381 	ld	a, -1 (ix)
+    000001F5 DD 77 FA         [19]  382 	ld	-6 (ix), a
+    000001F8 DD 36 FB 00      [19]  383 	ld	-5 (ix), #0x00
+    000001FC DD 7E F8         [19]  384 	ld	a, -8 (ix)
+    000001FF DD 96 FA         [19]  385 	sub	a, -6 (ix)
+    00000202 DD 77 FC         [19]  386 	ld	-4 (ix), a
+    00000205 9F               [ 4]  387 	sbc	a, a
+    00000206 DD 77 FD         [19]  388 	ld	-3 (ix), a
+    00000209 DD 7E F6         [19]  389 	ld	a, -10 (ix)
+    0000020C DD 77 FA         [19]  390 	ld	-6 (ix), a
+    0000020F DD 7E F7         [19]  391 	ld	a, -9 (ix)
+    00000212 DD 77 FB         [19]  392 	ld	-5 (ix), a
+    00000215 DD 5E FC         [19]  393 	ld	e, -4 (ix)
+    00000218 DD 56 FD         [19]  394 	ld	d, -3 (ix)
+    0000021B DD 6E FA         [19]  395 	ld	l, -6 (ix)
+    0000021E DD 66 FB         [19]  396 	ld	h, -5 (ix)
+    00000221 CDr00r00         [17]  397 	call	__mulint
+    00000224 DD 73 FA         [19]  398 	ld	-6 (ix), e
+    00000227 DD 72 FB         [19]  399 	ld	-5 (ix), d
+    0000022A DD 7E F2         [19]  400 	ld	a, -14 (ix)
+    0000022D DD 77 FC         [19]  401 	ld	-4 (ix), a
+    00000230 DD 36 FD 00      [19]  402 	ld	-3 (ix), #0x00
+    00000234 DD 5E FC         [19]  403 	ld	e, -4 (ix)
+    00000237 16 00            [ 7]  404 	ld	d, #0x00
+    00000239 DD 6E FA         [19]  405 	ld	l, -6 (ix)
+    0000023C DD 66 FB         [19]  406 	ld	h, -5 (ix)
+    0000023F CDr00r00         [17]  407 	call	__divuint
+    00000242 DD 73 FC         [19]  408 	ld	-4 (ix), e
+    00000245 DD 72 FD         [19]  409 	ld	-3 (ix), d
+    00000248 DD 7E FC         [19]  410 	ld	a, -4 (ix)
+    0000024B DD 77 FD         [19]  411 	ld	-3 (ix), a
+    0000024E DD 7E F5         [19]  412 	ld	a, -11 (ix)
+    00000251 DD 86 FD         [19]  413 	add	a, -3 (ix)
+    00000254 DD 77 FD         [19]  414 	ld	-3 (ix), a
+    00000257 DD 6E F3         [19]  415 	ld	l, -13 (ix)
+    0000025A DD 66 F4         [19]  416 	ld	h, -12 (ix)
+    0000025D DD 7E FD         [19]  417 	ld	a, -3 (ix)
+    00000260 77               [ 7]  418 	ld	(hl), a
+                                    419 ;engine/src/msx/road.c:103: zstep[r] = 1 + (r >> 1);          /* z crece con la distancia */
+    00000261 3Er28            [ 7]  420 	ld	a, #<(_zstep)
+    00000263 DD 86 FF         [19]  421 	add	a, -1 (ix)
+    00000266 DD 77 FB         [19]  422 	ld	-5 (ix), a
+    00000269 3Es01            [ 7]  423 	ld	a, #>(_zstep)
+    0000026B CE 00            [ 7]  424 	adc	a, #0x00
+    0000026D DD 77 FC         [19]  425 	ld	-4 (ix), a
+    00000270 DD 7E FF         [19]  426 	ld	a, -1 (ix)
+    00000273 CB 3F            [ 8]  427 	srl	a
+    00000275 DD 77 FD         [19]  428 	ld	-3 (ix), a
+    00000278 DD 34 FD         [23]  429 	inc	-3 (ix)
+    0000027B DD 6E FB         [19]  430 	ld	l, -5 (ix)
+    0000027E DD 66 FC         [19]  431 	ld	h, -4 (ix)
+    00000281 DD 7E FD         [19]  432 	ld	a, -3 (ix)
+    00000284 77               [ 7]  433 	ld	(hl), a
+                                    434 ;engine/src/msx/road.c:100: for (r = 0; r < rows; r++) {
+    00000285 DD 34 FF         [23]  435 	inc	-1 (ix)
+    00000288 C3r9Dr01         [10]  436 	jp	00103$
+    0000028B                        437 00105$:
+                                    438 ;engine/src/msx/road.c:105: }
+    0000028B DD F9            [10]  439 	ld	sp, ix
+    0000028D DD E1            [14]  440 	pop	ix
+    0000028F C9               [10]  441 	ret
+                                    442 ;engine/src/msx/road.c:107: void road_render(uint16_t pos, int8_t steer)
+                                    443 ;	---------------------------------
+                                    444 ; Function road_render
+                                    445 ; ---------------------------------
+    00000290                        446 _road_render::
+    00000290 DD E5            [15]  447 	push	ix
+    00000292 DD 21 00 00      [14]  448 	ld	ix,	#0
+    00000296 DD 39            [15]  449 	add	ix, sp
+    00000298 FD 21 CD FF      [14]  450 	ld	iy, #-51
+    0000029C FD 39            [15]  451 	add	iy, sp
+    0000029E FD F9            [10]  452 	ld	sp, iy
+    000002A0 DD 75 FA         [19]  453 	ld	-6 (ix), l
+    000002A3 DD 74 FB         [19]  454 	ld	-5 (ix), h
+                                    455 ;engine/src/msx/road.c:109: int16_t dx = 0, xoff = 0;
+    000002A6 AF               [ 4]  456 	xor	a, a
+    000002A7 DD 77 ED         [19]  457 	ld	-19 (ix), a
+    000002AA DD 77 EE         [19]  458 	ld	-18 (ix), a
+    000002AD AF               [ 4]  459 	xor	a, a
+    000002AE DD 77 FC         [19]  460 	ld	-4 (ix), a
+    000002B1 DD 77 FD         [19]  461 	ld	-3 (ix), a
+                                    462 ;engine/src/msx/road.c:110: uint16_t zacc = 0;
+    000002B4 AF               [ 4]  463 	xor	a, a
+    000002B5 DD 77 EF         [19]  464 	ld	-17 (ix), a
+    000002B8 DD 77 F0         [19]  465 	ld	-16 (ix), a
+                                    466 ;engine/src/msx/road.c:117: nearhill = track[segAt[pos % total]].hill;
+    000002BB ED 5Br10r00      [20]  467 	ld	de, (_total)
+    000002BF DD 6E FA         [19]  468 	ld	l, -6 (ix)
+    000002C2 DD 66 FB         [19]  469 	ld	h, -5 (ix)
+    000002C5 CDr00r00         [17]  470 	call	__moduint
+    000002C8 21r12r00         [10]  471 	ld	hl, #_segAt
+    000002CB 19               [11]  472 	add	hl, de
+    000002CC 4E               [ 7]  473 	ld	c, (hl)
+    000002CD 06 00            [ 7]  474 	ld	b, #0x00
+    000002CF 69               [ 4]  475 	ld	l, c
+    000002D0 60               [ 4]  476 	ld	h, b
+    000002D1 29               [11]  477 	add	hl, hl
+    000002D2 09               [11]  478 	add	hl, bc
+    000002D3 EB               [ 4]  479 	ex	de, hl
+    000002D4 2Ar0Er00         [16]  480 	ld	hl, (_track)
+    000002D7 19               [11]  481 	add	hl, de
+    000002D8 23               [ 6]  482 	inc	hl
+    000002D9 23               [ 6]  483 	inc	hl
+    000002DA 7E               [ 7]  484 	ld	a, (hl)
+                                    485 ;engine/src/msx/road.c:119: int16_t tgt = (int16_t)nearhill * cfg.hill_gain;
+    000002DB 4F               [ 4]  486 	ld	c, a
+    000002DC 07               [ 4]  487 	rlca
+    000002DD 9F               [ 4]  488 	sbc	a, a
+    000002DE 47               [ 4]  489 	ld	b, a
+    000002DF 21r04r00         [10]  490 	ld	hl, #_cfg + 4
+    000002E2 5E               [ 7]  491 	ld	e, (hl)
+    000002E3 16 00            [ 7]  492 	ld	d, #0x00
+    000002E5 69               [ 4]  493 	ld	l, c
+    000002E6 60               [ 4]  494 	ld	h, b
+                                    495 ;engine/src/msx/road.c:120: hill_view += (tgt - hill_view) >> HILL_EASE;
+    000002E7 CDr00r00         [17]  496 	call	__mulint
+    000002EA 21r5Er01         [10]  497 	ld	hl, #_hill_view
+    000002ED 7B               [ 4]  498 	ld	a, e
+    000002EE 96               [ 7]  499 	sub	a, (hl)
+    000002EF 23               [ 6]  500 	inc	hl
+    000002F0 4F               [ 4]  501 	ld	c, a
+    000002F1 7A               [ 4]  502 	ld	a, d
+    000002F2 9E               [ 7]  503 	sbc	a, (hl)
+    000002F3 47               [ 4]  504 	ld	b, a
+    000002F4 CB 28            [ 8]  505 	sra	b
+    000002F6 CB 19            [ 8]  506 	rr	c
+    000002F8 CB 28            [ 8]  507 	sra	b
+    000002FA CB 19            [ 8]  508 	rr	c
+    000002FC CB 28            [ 8]  509 	sra	b
+    000002FE CB 19            [ 8]  510 	rr	c
+    00000300 21r5Er01         [10]  511 	ld	hl, #_hill_view
+    00000303 7E               [ 7]  512 	ld	a, (hl)
+    00000304 81               [ 4]  513 	add	a, c
+    00000305 77               [ 7]  514 	ld	(hl), a
+    00000306 23               [ 6]  515 	inc	hl
+    00000307 7E               [ 7]  516 	ld	a, (hl)
+    00000308 88               [ 4]  517 	adc	a, b
+    00000309 77               [ 7]  518 	ld	(hl), a
+                                    519 ;engine/src/msx/road.c:122: bob = hill_view >> HILL_SH;               /* a tiles */
+    0000030A ED 4Br5Er01      [20]  520 	ld	bc, (_hill_view)
+    0000030E CB 28            [ 8]  521 	sra	b
+    00000310 CB 19            [ 8]  522 	rr	c
+    00000312 CB 28            [ 8]  523 	sra	b
+    00000314 CB 19            [ 8]  524 	rr	c
+                                    525 ;engine/src/msx/road.c:123: if (bob >  MAX_BOB) bob =  MAX_BOB;
+    00000316 59               [ 4]  526 	ld	e, c
+    00000317 50               [ 4]  527 	ld	d, b
+    00000318 3E 05            [ 7]  528 	ld	a, #0x05
+    0000031A BB               [ 4]  529 	cp	a, e
+    0000031B 3E 00            [ 7]  530 	ld	a, #0x00
+    0000031D 9A               [ 4]  531 	sbc	a, d
+    0000031E E2r23r03         [10]  532 	jp	po, 00306$
+    00000321 EE 80            [ 7]  533 	xor	a, #0x80
+    00000323                        534 00306$:
+    00000323 F2r29r03         [10]  535 	jp	p, 00102$
+    00000326 01 05 00         [10]  536 	ld	bc, #0x0005
+    00000329                        537 00102$:
+                                    538 ;engine/src/msx/road.c:124: if (bob < -MAX_BOB) bob = -MAX_BOB;
+    00000329 79               [ 4]  539 	ld	a, c
+    0000032A D6 FB            [ 7]  540 	sub	a, #0xfb
+    0000032C 78               [ 4]  541 	ld	a, b
+    0000032D 17               [ 4]  542 	rla
+    0000032E 3F               [ 4]  543 	ccf
+    0000032F 1F               [ 4]  544 	rra
+    00000330 DE 7F            [ 7]  545 	sbc	a, #0x7f
+    00000332 30 03            [12]  546 	jr	nc, 00104$
+    00000334 01 FB FF         [10]  547 	ld	bc, #0xfffb
+    00000337                        548 00104$:
+                                    549 ;engine/src/msx/road.c:126: horizon = (uint8_t)((int16_t)cfg.horizon - bob);
+    00000337 3Ar00r00         [13]  550 	ld	a, (#_cfg + 0)
+    0000033A 91               [ 4]  551 	sub	a, c
+                                    552 ;engine/src/msx/road.c:127: rows = 24 - horizon;
+    0000033B 4F               [ 4]  553 	ld	c, a
+    0000033C 3E 18            [ 7]  554 	ld	a, #0x18
+    0000033E 91               [ 4]  555 	sub	a, c
+    0000033F DD 77 F1         [19]  556 	ld	-15 (ix), a
+                                    557 ;engine/src/msx/road.c:128: if (rows > MAXROWS) rows = MAXROWS;
+    00000342 3E 16            [ 7]  558 	ld	a, #0x16
+    00000344 DD 96 F1         [19]  559 	sub	a, -15 (ix)
+    00000347 30 04            [12]  560 	jr	nc, 00106$
+    00000349 DD 36 F1 16      [19]  561 	ld	-15 (ix), #0x16
+    0000034D                        562 00106$:
+                                    563 ;engine/src/msx/road.c:129: if (rows < 2) rows = 2;
+    0000034D DD 7E F1         [19]  564 	ld	a, -15 (ix)
+    00000350 D6 02            [ 7]  565 	sub	a, #0x02
+    00000352 30 04            [12]  566 	jr	nc, 00108$
+    00000354 DD 36 F1 02      [19]  567 	ld	-15 (ix), #0x02
+    00000358                        568 00108$:
+                                    569 ;engine/src/msx/road.c:130: horizon = 24 - rows;
+    00000358 DD 4E F1         [19]  570 	ld	c, -15 (ix)
+    0000035B 3E 18            [ 7]  571 	ld	a, #0x18
+    0000035D 91               [ 4]  572 	sub	a, c
+    0000035E 4F               [ 4]  573 	ld	c, a
+                                    574 ;engine/src/msx/road.c:132: compute_tables(rows);
+    0000035F C5               [11]  575 	push	bc
+    00000360 DD 7E F1         [19]  576 	ld	a, -15 (ix)
+    00000363 CDr76r01         [17]  577 	call	_compute_tables
+    00000366 C1               [10]  578 	pop	bc
+                                    579 ;engine/src/msx/road.c:135: for (r = 0; r < horizon; r++)
+    00000367 11r3Er01         [10]  580 	ld	de, #_skyrow+0
+    0000036A 2E 00            [ 7]  581 	ld	l, #0x00
+    0000036C                        582 00128$:
+    0000036C 7D               [ 4]  583 	ld	a, l
+    0000036D 91               [ 4]  584 	sub	a, c
+    0000036E 30 15            [12]  585 	jr	nc, 00109$
+                                    586 ;engine/src/msx/road.c:136: vdp_set_tiles(0, r, skyrow, 32);
+    00000370 E5               [11]  587 	push	hl
+    00000371 C5               [11]  588 	push	bc
+    00000372 D5               [11]  589 	push	de
+    00000373 3E 20            [ 7]  590 	ld	a, #0x20
+    00000375 F5               [11]  591 	push	af
+    00000376 33               [ 6]  592 	inc	sp
+    00000377 11r3Er01         [10]  593 	ld	de, #_skyrow
+    0000037A D5               [11]  594 	push	de
+    0000037B AF               [ 4]  595 	xor	a, a
+    0000037C CDr00r00         [17]  596 	call	_vdp_set_tiles
+    0000037F D1               [10]  597 	pop	de
+    00000380 C1               [10]  598 	pop	bc
+    00000381 E1               [10]  599 	pop	hl
+                                    600 ;engine/src/msx/road.c:135: for (r = 0; r < horizon; r++)
+    00000382 2C               [ 4]  601 	inc	l
+    00000383 18 E7            [12]  602 	jr	00128$
+    00000385                        603 00109$:
+                                    604 ;engine/src/msx/road.c:139: for (r = 0; r < rows; r++) {
+    00000385 DD 36 FE 00      [19]  605 	ld	-2 (ix), #0x00
+    00000389                        606 00133$:
+    00000389 DD 7E FE         [19]  607 	ld	a, -2 (ix)
+    0000038C DD 96 F1         [19]  608 	sub	a, -15 (ix)
+    0000038F D2r69r05         [10]  609 	jp	nc, 00135$
+                                    610 ;engine/src/msx/road.c:140: uint16_t worldz = pos + zacc;
+    00000392 DD 7E FA         [19]  611 	ld	a, -6 (ix)
+    00000395 DD 86 EF         [19]  612 	add	a, -17 (ix)
+    00000398 4F               [ 4]  613 	ld	c, a
+    00000399 DD 7E FB         [19]  614 	ld	a, -5 (ix)
+    0000039C DD 8E F0         [19]  615 	adc	a, -16 (ix)
+    0000039F 47               [ 4]  616 	ld	b, a
+                                    617 ;engine/src/msx/road.c:141: uint8_t  band = (uint8_t)((worldz >> cfg.stripe) & 1);
+    000003A0 3Ar05r00         [13]  618 	ld	a, (#_cfg + 5)
+    000003A3 59               [ 4]  619 	ld	e, c
+    000003A4 50               [ 4]  620 	ld	d, b
+    000003A5 3C               [ 4]  621 	inc	a
+    000003A6 18 04            [12]  622 	jr	00308$
+    000003A8                        623 00307$:
+    000003A8 CB 3A            [ 8]  624 	srl	d
+    000003AA CB 1B            [ 8]  625 	rr	e
+    000003AC                        626 00308$:
+    000003AC 3D               [ 4]  627 	dec	a
+    000003AD 20 F9            [12]  628 	jr	nz, 00307$
+    000003AF 7B               [ 4]  629 	ld	a, e
+    000003B0 E6 01            [ 7]  630 	and	a, #0x01
+    000003B2 DD 77 F2         [19]  631 	ld	-14 (ix), a
+                                    632 ;engine/src/msx/road.c:142: int8_t   curve = track[segAt[worldz % total]].curve;
+    000003B5 ED 5Br10r00      [20]  633 	ld	de, (_total)
+    000003B9 69               [ 4]  634 	ld	l, c
+    000003BA 60               [ 4]  635 	ld	h, b
+    000003BB CDr00r00         [17]  636 	call	__moduint
+    000003BE DD 73 F6         [19]  637 	ld	-10 (ix), e
+    000003C1 DD 72 F7         [19]  638 	ld	-9 (ix), d
+    000003C4 11r12r00         [10]  639 	ld	de, #_segAt
+    000003C7 DD 6E F6         [19]  640 	ld	l, -10 (ix)
+    000003CA DD 66 F7         [19]  641 	ld	h, -9 (ix)
+    000003CD 19               [11]  642 	add	hl, de
+    000003CE DD 75 F8         [19]  643 	ld	-8 (ix), l
+    000003D1 DD 74 F9         [19]  644 	ld	-7 (ix), h
+    000003D4 7E               [ 7]  645 	ld	a, (hl)
+    000003D5 DD 77 FF         [19]  646 	ld	-1 (ix), a
+    000003D8 4F               [ 4]  647 	ld	c, a
+    000003D9 06 00            [ 7]  648 	ld	b, #0x00
+    000003DB 69               [ 4]  649 	ld	l, c
+    000003DC 60               [ 4]  650 	ld	h, b
+    000003DD 29               [11]  651 	add	hl, hl
+    000003DE 09               [11]  652 	add	hl, bc
+    000003DF DD 75 F6         [19]  653 	ld	-10 (ix), l
+    000003E2 DD 74 F7         [19]  654 	ld	-9 (ix), h
+    000003E5 3Ar0Er00         [13]  655 	ld	a, (_track+0)
+    000003E8 DD 86 F6         [19]  656 	add	a, -10 (ix)
+    000003EB DD 77 F8         [19]  657 	ld	-8 (ix), a
+    000003EE 3Ar0Fr00         [13]  658 	ld	a, (_track+1)
+    000003F1 DD 8E F7         [19]  659 	adc	a, -9 (ix)
+    000003F4 DD 77 F9         [19]  660 	ld	-7 (ix), a
+    000003F7 DD 6E F8         [19]  661 	ld	l, -8 (ix)
+    000003FA DD 66 F9         [19]  662 	ld	h, -7 (ix)
+    000003FD 23               [ 6]  663 	inc	hl
+    000003FE 7E               [ 7]  664 	ld	a, (hl)
+    000003FF DD 77 FF         [19]  665 	ld	-1 (ix), a
+                                    666 ;engine/src/msx/road.c:144: uint8_t  half = hw[r];
+    00000402 3Er12            [ 7]  667 	ld	a, #<(_hw)
+    00000404 DD 86 FE         [19]  668 	add	a, -2 (ix)
+    00000407 DD 77 F8         [19]  669 	ld	-8 (ix), a
+    0000040A 3Es01            [ 7]  670 	ld	a, #>(_hw)
+    0000040C CE 00            [ 7]  671 	adc	a, #0x00
+    0000040E DD 77 F9         [19]  672 	ld	-7 (ix), a
+    00000411 DD 6E F8         [19]  673 	ld	l, -8 (ix)
+    00000414 DD 66 F9         [19]  674 	ld	h, -7 (ix)
+    00000417 7E               [ 7]  675 	ld	a, (hl)
+                                    676 ;engine/src/msx/road.c:145: uint8_t  lane2 = (uint8_t)((half << 1) / 3);
+    00000418 DD 77 F3         [19]  677 	ld	-13 (ix), a
+    0000041B DD 77 F8         [19]  678 	ld	-8 (ix), a
+    0000041E DD 36 F9 00      [19]  679 	ld	-7 (ix), #0x00
+    00000422 DD CB F8 26      [23]  680 	sla	-8 (ix)
+    00000426 DD CB F9 16      [23]  681 	rl	-7 (ix)
+    0000042A 11 03 00         [10]  682 	ld	de, #0x0003
+    0000042D DD 6E F8         [19]  683 	ld	l, -8 (ix)
+    00000430 DD 66 F9         [19]  684 	ld	h, -7 (ix)
+    00000433 CDr00r00         [17]  685 	call	__divsint
+    00000436 DD 73 F8         [19]  686 	ld	-8 (ix), e
+    00000439 DD 72 F9         [19]  687 	ld	-7 (ix), d
+    0000043C DD 7E F8         [19]  688 	ld	a, -8 (ix)
+    0000043F DD 77 F4         [19]  689 	ld	-12 (ix), a
+                                    690 ;engine/src/msx/road.c:146: uint8_t  grass  = band ? RT_GRASS1  : RT_GRASS2;
+    00000442 DD 7E F2         [19]  691 	ld	a, -14 (ix)
+    00000445 B7               [ 4]  692 	or	a, a
+    00000446 3E 08            [ 7]  693 	ld	a, #0x08
+    00000448 20 02            [12]  694 	jr	nz, 00138$
+    0000044A 3E 10            [ 7]  695 	ld	a, #0x10
+    0000044C                        696 00138$:
+    0000044C DD 77 F5         [19]  697 	ld	-11 (ix), a
+                                    698 ;engine/src/msx/road.c:147: uint8_t  rumble = band ? RT_RUMBLE2 : RT_RUMBLE1;
+    0000044F DD 7E F2         [19]  699 	ld	a, -14 (ix)
+    00000452 B7               [ 4]  700 	or	a, a
+    00000453 3E 28            [ 7]  701 	ld	a, #0x28
+    00000455 20 02            [12]  702 	jr	nz, 00140$
+    00000457 3E 20            [ 7]  703 	ld	a, #0x20
+    00000459                        704 00140$:
+    00000459 DD 77 F6         [19]  705 	ld	-10 (ix), a
+                                    706 ;engine/src/msx/road.c:149: dx += curve;
+    0000045C DD 7E FF         [19]  707 	ld	a, -1 (ix)
+    0000045F 4F               [ 4]  708 	ld	c, a
+    00000460 07               [ 4]  709 	rlca
+    00000461 9F               [ 4]  710 	sbc	a, a
+    00000462 47               [ 4]  711 	ld	b, a
+    00000463 DD 6E ED         [19]  712 	ld	l, -19 (ix)
+    00000466 DD 66 EE         [19]  713 	ld	h, -18 (ix)
+    00000469 09               [11]  714 	add	hl, bc
+                                    715 ;engine/src/msx/road.c:150: xoff += dx;
+    0000046A DD 75 ED         [19]  716 	ld	-19 (ix), l
+    0000046D DD 74 EE         [19]  717 	ld	-18 (ix), h
+    00000470 EB               [ 4]  718 	ex	de, hl
+    00000471 DD 6E FC         [19]  719 	ld	l, -4 (ix)
+    00000474 DD 66 FD         [19]  720 	ld	h, -3 (ix)
+    00000477 19               [11]  721 	add	hl, de
+                                    722 ;engine/src/msx/road.c:151: cx = CENTER + (int16_t)(((int32_t)xoff * cfg.curve_gain) >> CURVE_SH) - steer;
+    00000478 DD 75 FC         [19]  723 	ld	-4 (ix), l
+    0000047B DD 74 FD         [19]  724 	ld	-3 (ix), h
+    0000047E 5D               [ 4]  725 	ld	e, l
+    0000047F 7C               [ 4]  726 	ld	a, h
+    00000480 57               [ 4]  727 	ld	d, a
+    00000481 07               [ 4]  728 	rlca
+    00000482 9F               [ 4]  729 	sbc	a, a
+    00000483 4F               [ 4]  730 	ld	c, a
+    00000484 47               [ 4]  731 	ld	b, a
+    00000485 21r03r00         [10]  732 	ld	hl, #_cfg + 3
+    00000488 6E               [ 7]  733 	ld	l, (hl)
+    00000489 26 00            [ 7]  734 	ld	h, #0x00
+    0000048B FD 21 00 00      [14]  735 	ld	iy, #0x0000
+    0000048F FD E5            [15]  736 	push	iy
+    00000491 E5               [11]  737 	push	hl
+    00000492 69               [ 4]  738 	ld	l, c
+    00000493 60               [ 4]  739 	ld	h, b
+    00000494 CDr00r00         [17]  740 	call	__mullong
+    00000497 F1               [10]  741 	pop	af
+    00000498 F1               [10]  742 	pop	af
+    00000499 06 0B            [ 7]  743 	ld	b, #0x0b
+    0000049B                        744 00310$:
+    0000049B CB 2C            [ 8]  745 	sra	h
+    0000049D CB 1D            [ 8]  746 	rr	l
+    0000049F CB 1A            [ 8]  747 	rr	d
+    000004A1 CB 1B            [ 8]  748 	rr	e
+    000004A3 10 F6            [13]  749 	djnz	00310$
+    000004A5 21 10 00         [10]  750 	ld	hl, #0x0010
+    000004A8 19               [11]  751 	add	hl, de
+    000004A9 DD 7E 04         [19]  752 	ld	a, 4 (ix)
+    000004AC 4F               [ 4]  753 	ld	c, a
+    000004AD 07               [ 4]  754 	rlca
+    000004AE 9F               [ 4]  755 	sbc	a, a
+    000004AF 47               [ 4]  756 	ld	b, a
+    000004B0 BF               [ 4]  757 	cp	a, a
+    000004B1 ED 42            [15]  758 	sbc	hl, bc
+    000004B3 4D               [ 4]  759 	ld	c, l
+    000004B4 44               [ 4]  760 	ld	b, h
+                                    761 ;engine/src/msx/road.c:153: for (col = 0; col < 32; col++) {
+    000004B5 DD 36 FF 00      [19]  762 	ld	-1 (ix), #0x00
+    000004B9                        763 00130$:
+                                    764 ;engine/src/msx/road.c:154: int16_t d = (int16_t)col - cx;
+    000004B9 DD 7E FF         [19]  765 	ld	a, -1 (ix)
+    000004BC 91               [ 4]  766 	sub	a, c
+    000004BD DD 77 F7         [19]  767 	ld	-9 (ix), a
+    000004C0 9F               [ 4]  768 	sbc	a, a
+    000004C1 90               [ 4]  769 	sub	a, b
+                                    770 ;engine/src/msx/road.c:155: uint8_t ad = (d < 0) ? (uint8_t)(-d) : (uint8_t)d;
+    000004C2 DD 77 F8         [19]  771 	ld	-8 (ix), a
+    000004C5 57               [ 4]  772 	ld	d, a
+    000004C6 CB 7A            [ 8]  773 	bit	7, d
+    000004C8 28 07            [12]  774 	jr	z, 00141$
+    000004CA DD 7E F7         [19]  775 	ld	a, -9 (ix)
+    000004CD ED 44            [ 8]  776 	neg
+    000004CF 18 03            [12]  777 	jr	00142$
+    000004D1                        778 00141$:
+    000004D1 DD 7E F7         [19]  779 	ld	a, -9 (ix)
+    000004D4                        780 00142$:
+    000004D4 DD 77 F9         [19]  781 	ld	-7 (ix), a
+                                    782 ;engine/src/msx/road.c:157: if (ad > half) {
+    000004D7 DD 7E F3         [19]  783 	ld	a, -13 (ix)
+    000004DA DD 96 F9         [19]  784 	sub	a, -7 (ix)
+    000004DD 30 05            [12]  785 	jr	nc, 00123$
+                                    786 ;engine/src/msx/road.c:158: t = grass;
+    000004DF DD 5E F5         [19]  787 	ld	e, -11 (ix)
+    000004E2 18 39            [12]  788 	jr	00124$
+    000004E4                        789 00123$:
+                                    790 ;engine/src/msx/road.c:159: } else if (ad == half) {
+    000004E4 DD 7E F3         [19]  791 	ld	a, -13 (ix)
+    000004E7 DD 96 F9         [19]  792 	sub	a, -7 (ix)
+    000004EA 20 05            [12]  793 	jr	nz, 00120$
+                                    794 ;engine/src/msx/road.c:160: t = rumble;
+    000004EC DD 5E F6         [19]  795 	ld	e, -10 (ix)
+    000004EF 18 2C            [12]  796 	jr	00124$
+    000004F1                        797 00120$:
+                                    798 ;engine/src/msx/road.c:162: t = RT_ROAD;
+    000004F1 1E 18            [ 7]  799 	ld	e, #0x18
+                                    800 ;engine/src/msx/road.c:163: if (band) {                       /* líneas discontinuas */
+    000004F3 DD 7E F2         [19]  801 	ld	a, -14 (ix)
+    000004F6 B7               [ 4]  802 	or	a, a
+    000004F7 28 24            [12]  803 	jr	z, 00124$
+                                    804 ;engine/src/msx/road.c:164: if (cfg.lanes >= 1 && d == 0)
+    000004F9 21r06r00         [10]  805 	ld	hl, #_cfg + 6
+    000004FC 56               [ 7]  806 	ld	d, (hl)
+    000004FD 7A               [ 4]  807 	ld	a, d
+    000004FE D6 01            [ 7]  808 	sub	a, #0x01
+    00000500 38 0C            [12]  809 	jr	c, 00114$
+    00000502 DD 7E F8         [19]  810 	ld	a, -8 (ix)
+    00000505 DD B6 F7         [19]  811 	or	a, -9 (ix)
+    00000508 20 04            [12]  812 	jr	nz, 00114$
+                                    813 ;engine/src/msx/road.c:165: t = RT_LINE;
+    0000050A 1E 30            [ 7]  814 	ld	e, #0x30
+    0000050C 18 0F            [12]  815 	jr	00124$
+    0000050E                        816 00114$:
+                                    817 ;engine/src/msx/road.c:166: else if (cfg.lanes >= 2 && ad == lane2)
+    0000050E 7A               [ 4]  818 	ld	a, d
+    0000050F D6 02            [ 7]  819 	sub	a, #0x02
+    00000511 38 0A            [12]  820 	jr	c, 00124$
+    00000513 DD 7E F4         [19]  821 	ld	a, -12 (ix)
+    00000516 DD 96 F9         [19]  822 	sub	a, -7 (ix)
+    00000519 20 02            [12]  823 	jr	nz, 00124$
+                                    824 ;engine/src/msx/road.c:167: t = RT_LINE;
+    0000051B 1E 30            [ 7]  825 	ld	e, #0x30
+    0000051D                        826 00124$:
+                                    827 ;engine/src/msx/road.c:170: rowbuf[col] = t;
+    0000051D D5               [11]  828 	push	de
+    0000051E DD 5E FF         [19]  829 	ld	e, -1 (ix)
+    00000521 16 00            [ 7]  830 	ld	d, #0x00
+    00000523 21 02 00         [10]  831 	ld	hl, #2
+    00000526 39               [11]  832 	add	hl, sp
+    00000527 19               [11]  833 	add	hl, de
+    00000528 D1               [10]  834 	pop	de
+    00000529 73               [ 7]  835 	ld	(hl), e
+                                    836 ;engine/src/msx/road.c:153: for (col = 0; col < 32; col++) {
+    0000052A DD 34 FF         [23]  837 	inc	-1 (ix)
+    0000052D DD 7E FF         [19]  838 	ld	a, -1 (ix)
+    00000530 D6 20            [ 7]  839 	sub	a, #0x20
+    00000532 38 85            [12]  840 	jr	c, 00130$
+                                    841 ;engine/src/msx/road.c:172: vdp_set_tiles(0, (uint8_t)(23 - r), rowbuf, 32);
+    00000534 21 00 00         [10]  842 	ld	hl, #0
+    00000537 39               [11]  843 	add	hl, sp
+    00000538 DD 4E FE         [19]  844 	ld	c, -2 (ix)
+    0000053B 3E 17            [ 7]  845 	ld	a, #0x17
+    0000053D 91               [ 4]  846 	sub	a, c
+    0000053E 16 20            [ 7]  847 	ld	d, #0x20
+    00000540 D5               [11]  848 	push	de
+    00000541 33               [ 6]  849 	inc	sp
+    00000542 E5               [11]  850 	push	hl
+    00000543 6F               [ 4]  851 	ld	l, a
+    00000544 AF               [ 4]  852 	xor	a, a
+    00000545 CDr00r00         [17]  853 	call	_vdp_set_tiles
+                                    854 ;engine/src/msx/road.c:174: zacc += zstep[r];
+    00000548 3Er28            [ 7]  855 	ld	a, #<(_zstep)
+    0000054A DD 86 FE         [19]  856 	add	a, -2 (ix)
+    0000054D 6F               [ 4]  857 	ld	l, a
+    0000054E 3Es01            [ 7]  858 	ld	a, #>(_zstep)
+    00000550 CE 00            [ 7]  859 	adc	a, #0x00
+    00000552 67               [ 4]  860 	ld	h, a
+    00000553 4E               [ 7]  861 	ld	c, (hl)
+    00000554 06 00            [ 7]  862 	ld	b, #0x00
+    00000556 DD 6E EF         [19]  863 	ld	l, -17 (ix)
+    00000559 DD 66 F0         [19]  864 	ld	h, -16 (ix)
+    0000055C 09               [11]  865 	add	hl, bc
+    0000055D DD 75 EF         [19]  866 	ld	-17 (ix), l
+    00000560 DD 74 F0         [19]  867 	ld	-16 (ix), h
+                                    868 ;engine/src/msx/road.c:139: for (r = 0; r < rows; r++) {
+    00000563 DD 34 FE         [23]  869 	inc	-2 (ix)
+    00000566 C3r89r03         [10]  870 	jp	00133$
+    00000569                        871 00135$:
+                                    872 ;engine/src/msx/road.c:176: }
+    00000569 DD F9            [10]  873 	ld	sp, ix
+    0000056B DD E1            [14]  874 	pop	ix
+    0000056D E1               [10]  875 	pop	hl
+    0000056E 33               [ 6]  876 	inc	sp
+    0000056F E9               [ 4]  877 	jp	(hl)
+                                    878 	.area _CODE
+                                    879 	.area _INITIALIZER
+                                    880 	.area _CABS (ABS)
