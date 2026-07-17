@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MULTIEIGHTIES · EDITOR DE MUSICA</title>
+<style>
+  :root{
+    --msx-blue:#1e1ba8; --msx-dark:#0a0940; --msx-panel:#2422c9;
+    --msx-cyan:#65dbef; --msx-white:#fff; --msx-green:#3eb849;
+    --msx-red:#db6559; --msx-yellow:#ded087; --msx-line:#5955e0;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{ background:var(--msx-dark); color:var(--msx-cyan);
+    font-family:"Courier New",monospace; font-weight:bold; letter-spacing:.5px;
+    text-transform:uppercase; padding:14px;
+    background-image:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.18) 2px 3px); }
+  h1,h2,h3{ margin:0; color:var(--msx-white); }
+  .frame{ max-width:1200px; margin:0 auto; border:3px solid var(--msx-line);
+    background:var(--msx-blue); box-shadow:0 0 0 3px var(--msx-dark),0 0 24px rgba(101,219,239,.15); }
+  .titlebar{ background:var(--msx-cyan); color:var(--msx-dark); padding:6px 12px;
+    display:flex; justify-content:space-between; align-items:center; font-size:15px; }
+  .titlebar .badge{ color:var(--msx-blue); }
+  .titlebar .tbtn{ text-decoration:none; color:var(--msx-white); background:var(--msx-line);
+    border:2px solid #8f8cff; border-bottom-color:#2a2794; border-right-color:#2a2794; padding:3px 10px; font-size:12px; }
+  .titlebar .tbtn:hover{ background:#6f6cff; }
+
+  .layout{ display:flex; flex-wrap:wrap; gap:14px; padding:14px; }
+  .col{ display:flex; flex-direction:column; gap:14px; }
+  .col.a{ flex:0 0 240px; }
+  .col.b{ flex:0 0 auto; }
+  .col.c{ flex:1 1 300px; min-width:280px; }
+
+  .panel{ border:2px solid var(--msx-line); background:var(--msx-panel); padding:10px; }
+  .panel > h3{ font-size:12px; color:var(--msx-yellow); border-bottom:1px dashed var(--msx-line);
+    padding-bottom:6px; margin-bottom:10px; display:flex; justify-content:space-between; }
+  .panel > h3 span{ color:var(--msx-cyan); }
+
+  button,.btn{ font-family:inherit; font-weight:bold; text-transform:uppercase; color:var(--msx-white);
+    background:var(--msx-line); border:2px solid #8f8cff; border-bottom-color:#2a2794;
+    border-right-color:#2a2794; padding:6px 9px; cursor:pointer; font-size:11px; letter-spacing:.5px; }
+  button:hover{ background:#6f6cff; }
+  button:active{ border-color:#2a2794; border-bottom-color:#8f8cff; border-right-color:#8f8cff; }
+  button.on{ background:var(--msx-green); border-color:#7be089; color:var(--msx-dark); }
+  button.danger:hover{ background:var(--msx-red); }
+  button.play{ background:var(--msx-green); color:var(--msx-dark); border-color:#7be089; font-size:14px; padding:8px 16px; }
+  button.play.stop{ background:var(--msx-red); border-color:#e88; color:#fff; }
+  .row{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .sp{ flex:1 1 auto; }
+  label{ font-size:11px; color:var(--msx-cyan); }
+  input[type=text],input[type=number]{ font-family:inherit; font-weight:bold; text-transform:uppercase;
+    background:var(--msx-dark); color:var(--msx-cyan); border:2px solid var(--msx-line); padding:5px; font-size:12px; }
+  input[type=number]{ width:56px; } input[type=text]{ width:100%; }
+
+  .tracks{ display:flex; flex-direction:column; gap:4px; max-height:180px; overflow:auto; }
+  .trk{ display:flex; align-items:center; gap:6px; border:2px solid var(--msx-line);
+    background:var(--msx-dark); padding:5px 7px; cursor:pointer; font-size:12px; }
+  .trk.sel{ border-color:var(--msx-yellow); color:var(--msx-yellow); }
+  .trk .n{ color:var(--msx-green); }
+
+  /* Rejilla del patrón */
+  #patwrap{ max-height:460px; overflow:auto; border:2px solid var(--msx-cyan); background:#05052a; }
+  table.pat{ border-collapse:collapse; font-size:14px; }
+  table.pat th{ position:sticky; top:0; background:var(--msx-line); color:#fff; padding:3px 10px; font-size:11px; z-index:1; }
+  table.pat td{ padding:1px 10px; text-align:center; cursor:pointer; white-space:nowrap; }
+  td.rn{ color:#7d78d0; background:#0d0d33; font-size:11px; text-align:right; padding-right:8px; cursor:default; }
+  td.beat{ background:#12123f; }
+  td.ch{ color:var(--msx-cyan); }
+  td.hold{ color:#3a3a70; }
+  td.off{ color:var(--msx-red); }
+  td.note{ color:var(--msx-yellow); }
+  td.cursor{ outline:2px solid var(--msx-white); outline-offset:-2px; background:#2a2794; }
+  tr.playing td{ background:#1c5a2a !important; }
+  tr.playing td.rn{ background:#1c5a2a; color:#fff; }
+
+  /* Piano */
+  .piano{ display:flex; gap:2px; flex-wrap:wrap; }
+  .pk{ width:26px; height:44px; border:2px solid #2a2794; background:#e8e8ff; color:#0a0940;
+    font-size:9px; cursor:pointer; display:flex; align-items:flex-end; justify-content:center; padding-bottom:2px; }
+  .pk.blk{ background:#2a2a55; color:#cfe; }
+  .pk:hover{ background:var(--msx-green); }
+
+  textarea{ width:100%; min-height:200px; resize:vertical; font-family:"Courier New",monospace;
+    font-size:11px; font-weight:bold; background:var(--msx-dark); color:var(--msx-green);
+    border:2px solid var(--msx-line); padding:8px; text-transform:none; }
+  .hint{ font-size:10px; color:#9fb7ff; text-transform:none; letter-spacing:0; }
+  .foot{ padding:8px 14px; font-size:10px; color:#9fb7ff; text-transform:none; }
+  kbd{ background:var(--msx-dark); border:1px solid var(--msx-line); padding:0 4px; border-radius:2px; font-size:10px; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="titlebar">
+    <a class="tbtn" href="index.html" title="Volver al menu">◄ MENU</a>
+    <span>▚ MULTIEIGHTIES · EDITOR DE MUSICA</span>
+    <span class="badge">PSG · 3 CANALES</span>
+  </div>
+
+  <div class="layout">
+    <!-- ============ COL A: pistas + propiedades ======================= -->
+    <div class="col a">
+      <div class="panel">
+        <h3>PISTAS <span id="tcount"></span></h3>
+        <div class="tracks" id="tracks"></div>
+        <div class="row" style="margin-top:8px">
+          <button id="tNew">+ NUEVA</button>
+          <button id="tDup">DUPLICAR</button>
+          <button id="tDel" class="danger">BORRAR</button>
+        </div>
+        <p class="hint" style="margin:8px 0 0">Hasta 255 pistas (índice uint8_t). Cada pista = 3 canales.</p>
+      </div>
+
+      <div class="panel">
+        <h3>PROPIEDADES</h3>
+        <label>NOMBRE (ID EN C)</label>
+        <input type="text" id="sName" style="margin:4px 0 8px">
+        <div class="row" style="margin-bottom:6px">
+          <label style="flex:0 0 70px">VELOCIDAD</label>
+          <input type="number" id="sSpeed" min="1" max="255" value="8">
+          <span class="hint">frames/fila</span>
+        </div>
+        <div class="row" style="margin-bottom:6px">
+          <label style="flex:0 0 70px">VOLUMEN</label>
+          <input type="number" id="sVol" min="0" max="15" value="13">
+        </div>
+        <div class="row">
+          <label style="flex:0 0 70px">FILAS</label>
+          <input type="number" id="sRows" min="1" max="256" value="32">
+          <button id="applyRows">APLICAR</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>TRANSPORTE</h3>
+        <div class="row">
+          <button id="play" class="play">▶ TOCAR</button>
+          <span class="sp"></span>
+          <label>OCTAVA</label>
+          <button id="octDn">−</button><span id="octLbl" style="min-width:16px;text-align:center">4</span><button id="octUp">+</button>
+        </div>
+        <p class="hint" style="margin:8px 0 0"><kbd>espacio</kbd> tocar · flechas mover · <kbd>supr</kbd> vaciar · <kbd>`</kbd> OFF</p>
+      </div>
+    </div>
+
+    <!-- ============ COL B: rejilla del patrón ========================= -->
+    <div class="col b">
+      <div class="panel">
+        <h3>PATRON <span id="patinfo"></span></h3>
+        <div id="patwrap"></div>
+      </div>
+    </div>
+
+    <!-- ============ COL C: piano + export ============================= -->
+    <div class="col c">
+      <div class="panel">
+        <h3>TECLADO <span class="hint">clic o teclas ZSXDC.../QWE...</span></h3>
+        <div class="piano" id="piano"></div>
+        <div class="row" style="margin-top:8px">
+          <button id="bOff">NOTA OFF</button>
+          <button id="bClr" class="danger">VACIAR CELDA</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>CODIGO C <span class="hint">— music_play()</span></h3>
+        <div class="row" style="margin-bottom:6px"><button id="copy">COPIAR</button></div>
+        <textarea id="code" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Guardado en tu navegador (localStorage). Reproducción con Web Audio (3 ondas cuadradas ≈ PSG).
+    Formato compatible con engine/include/msx/music.h. El índice de pista lo referencia scene->music.
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===================== Notas ========================================= */
+/* Semitono absoluto como PSG_NOTE: octava 1 = semitonos 0..11. A4 = 45 = 440Hz. */
+const NOTE_NAMES=["C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"];
+const KEYS_LOW ={z:0,s:1,x:2,d:3,c:4,v:5,g:6,b:7,h:8,n:9,j:10,m:11};   /* octava base */
+const KEYS_HIGH={q:0,2:1,w:2,3:3,e:4,r:5,5:6,t:7,6:8,y:9,7:10,u:11};   /* octava base+1 */
+const STORE="me_music_v1";
+const fmtNote=semi=> NOTE_NAMES[semi%12]+(Math.floor(semi/12)+1);
+const freqOf=semi=> 440*Math.pow(2,(semi-45)/12);
+
+/* ===================== Estado ======================================== */
+function blankSong(name){
+  return { name:name||"SONG", speed:8, volume:13, rows:32,
+           ch:[ new Array(32).fill(null), new Array(32).fill(null), new Array(32).fill(null) ] };
+}
+function defState(){ return { songs:[blankSong("SONG0")], cur:0, cursor:{row:0,chan:0}, octave:4 }; }
+let state=load()||defState();
+function save(){ try{ localStorage.setItem(STORE,JSON.stringify(state)); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(STORE));
+  if(s&&s.songs&&s.songs.length) return s; }catch(e){} return null; }
+const song=()=>state.songs[state.cur];
+
+/* ===================== Web Audio (playback) ========================== */
+let ac=null, oscs=[], gains=[];
+function initAudio(){
+  if(ac) return;
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  for(let i=0;i<3;i++){ const o=ac.createOscillator(), g=ac.createGain();
+    o.type="square"; g.gain.value=0; o.connect(g); g.connect(ac.destination); o.start(); oscs.push(o); gains.push(g); }
+}
+let playing=false, playRow=0, playTimer=null;
+function applyAudioRow(r){
+  const s=song(), vol=(s.volume/15)*0.09;
+  for(let c=0;c<3;c++){ const ev=s.ch[c][r];
+    if(ev===null) continue;
+    if(ev==="off"){ gains[c].gain.value=0; }
+    else { oscs[c].frequency.value=freqOf(ev); gains[c].gain.value=vol; }
+  }
+}
+function play(){
+  if(playing){ stop(); return; }
+  initAudio(); ac.resume&&ac.resume();
+  playing=true; playRow=0;
+  document.getElementById("play").classList.add("stop");
+  document.getElementById("play").textContent="■ PARAR";
+  /* estado inicial de ganancias: arranca en silencio y deja que las filas activen */
+  gains.forEach(g=>g.gain.value=0);
+  stepPlay();
+}
+function stepPlay(){
+  if(!playing) return;
+  const s=song();
+  applyAudioRow(playRow);
+  highlightPlay(playRow);
+  playRow=(playRow+1)%s.rows;
+  playTimer=setTimeout(stepPlay, Math.max(16, s.speed*1000/60));
+}
+function stop(){
+  playing=false; clearTimeout(playTimer);
+  gains.forEach(g=>g.gain.value=0);
+  highlightPlay(-1);
+  document.getElementById("play").classList.remove("stop");
+  document.getElementById("play").textContent="▶ TOCAR";
+}
+document.getElementById("play").onclick=play;
+
+/* ===================== Rejilla del patrón ============================ */
+const patwrap=document.getElementById("patwrap");
+let cellEls=[];   /* cellEls[row][chan] */
+function buildGrid(){
+  const s=song(); cellEls=[];
+  let html='<table class="pat"><thead><tr><th>#</th><th>CANAL A</th><th>CANAL B</th><th>CANAL C</th></tr></thead><tbody>';
+  for(let r=0;r<s.rows;r++){
+    const beat=(r%4===0)?" beat":"";
+    html+='<tr data-r="'+r+'"><td class="rn">'+String(r).padStart(2,"0")+'</td>';
+    for(let c=0;c<3;c++) html+='<td class="cell'+beat+'" data-r="'+r+'" data-c="'+c+'"></td>';
+    html+='</tr>';
+  }
+  html+="</tbody></table>";
+  patwrap.innerHTML=html;
+  const tds=patwrap.querySelectorAll("td.cell");
+  for(let r=0;r<s.rows;r++) cellEls[r]=[];
+  tds.forEach(td=>{ const r=+td.dataset.r, c=+td.dataset.c; cellEls[r][c]=td;
+    td.onclick=()=>{ state.cursor={row:r,chan:c}; renderCursor(); save(); }; paintCell(r,c); });
+  renderCursor();
+  document.getElementById("patinfo").textContent=s.rows+" filas · vel "+s.speed;
+}
+function paintCell(r,c){
+  const td=cellEls[r][c], ev=song().ch[c][r];
+  td.classList.remove("hold","off","note");
+  if(ev===null){ td.textContent="···"; td.classList.add("hold"); }
+  else if(ev==="off"){ td.textContent="OFF"; td.classList.add("off"); }
+  else { td.textContent=fmtNote(ev); td.classList.add("note"); }
+}
+let lastCursor=null;
+function renderCursor(){
+  if(lastCursor && cellEls[lastCursor.row]) cellEls[lastCursor.row][lastCursor.chan]?.classList.remove("cursor");
+  const cu=state.cursor;
+  cellEls[cu.row]?.[cu.chan]?.classList.add("cursor");
+  cellEls[cu.row]?.[cu.chan]?.scrollIntoView({block:"nearest"});
+  lastCursor={...cu};
+}
+let lastPlayRow=-1;
+function highlightPlay(r){
+  const rows=patwrap.querySelectorAll("tr");
+  if(lastPlayRow>=0){ const t=patwrap.querySelector('tr[data-r="'+lastPlayRow+'"]'); t&&t.classList.remove("playing"); }
+  if(r>=0){ const t=patwrap.querySelector('tr[data-r="'+r+'"]'); if(t){ t.classList.add("playing"); t.scrollIntoView({block:"nearest"}); } }
+  lastPlayRow=r;
+}
+
+/* ===================== Entrada de notas ============================== */
+function setCell(ev){
+  const cu=state.cursor; song().ch[cu.chan][cu.row]=ev; paintCell(cu.row,cu.chan);
+  /* avanza a la fila siguiente */
+  cu.row=(cu.row+1)%song().rows; renderCursor();
+  updateCode(); save();
+}
+function enterNote(semi){ if(semi<0) semi=0; if(semi>119) semi=119; setCell(semi);
+  if(playing) return; /* audible feedback rápido si no está tocando */
+  initAudio(); ac.resume&&ac.resume(); const c=state.cursor.chan;
+  oscs[c].frequency.value=freqOf(semi); gains[c].gain.value=(song().volume/15)*0.09;
+  setTimeout(()=>{ if(!playing) gains[c].gain.value=0; },160);
+}
+document.getElementById("bOff").onclick=()=>setCell("off");
+document.getElementById("bClr").onclick=()=>setCell(null);
+
+/* ===================== Piano ========================================= */
+const BLACK={1:1,3:1,6:1,8:1,10:1};
+function buildPiano(){
+  const el=document.getElementById("piano"); el.innerHTML="";
+  const lowKeys=Object.entries(KEYS_LOW);   /* orden por semitono */
+  for(let n=0;n<12;n++){ const k=document.createElement("div");
+    k.className="pk"+(BLACK[n]?" blk":"");
+    const key=Object.keys(KEYS_LOW).find(kk=>KEYS_LOW[kk]===n);
+    k.innerHTML=NOTE_NAMES[n].replace("-","")+"<br>"+key.toUpperCase();
+    k.title=NOTE_NAMES[n]+" (tecla "+key+")";
+    k.onclick=()=>enterNote((state.octave-1)*12+n);
+    el.appendChild(k);
+  }
+}
+
+/* ===================== Pistas (CRUD) ================================= */
+function drawTracks(){
+  const el=document.getElementById("tracks"); el.innerHTML="";
+  state.songs.forEach((s,i)=>{ const d=document.createElement("div"); d.className="trk"+(i===state.cur?" sel":"");
+    d.innerHTML='<span class="n">'+i+'</span> '+ident(s.name);
+    d.onclick=()=>{ if(playing) stop(); state.cur=i; state.cursor={row:0,chan:0}; refreshAll(); save(); }; el.appendChild(d); });
+  document.getElementById("tcount").textContent=state.songs.length+"/255";
+}
+document.getElementById("tNew").onclick=()=>{ if(state.songs.length>=255) return;
+  state.songs.push(blankSong("SONG"+state.songs.length)); state.cur=state.songs.length-1; state.cursor={row:0,chan:0}; refreshAll(); save(); };
+document.getElementById("tDup").onclick=()=>{ const s=song();
+  state.songs.push({ name:s.name+"_2", speed:s.speed, volume:s.volume, rows:s.rows, ch:s.ch.map(a=>a.slice()) });
+  state.cur=state.songs.length-1; refreshAll(); save(); };
+document.getElementById("tDel").onclick=()=>{ if(state.songs.length<=1) return;
+  state.songs.splice(state.cur,1); state.cur=Math.max(0,state.cur-1); state.cursor={row:0,chan:0}; refreshAll(); save(); };
+
+/* ===================== Propiedades =================================== */
+const sName=document.getElementById("sName"), sSpeed=document.getElementById("sSpeed"),
+      sVol=document.getElementById("sVol"), sRows=document.getElementById("sRows");
+sName.addEventListener("input",()=>{ song().name=sName.value; drawTracks(); updateCode(); save(); });
+sSpeed.addEventListener("input",()=>{ song().speed=Math.max(1,Math.min(255,+sSpeed.value||8)); document.getElementById("patinfo").textContent=song().rows+" filas · vel "+song().speed; updateCode(); save(); });
+sVol.addEventListener("input",()=>{ song().volume=Math.max(0,Math.min(15,+sVol.value||0)); updateCode(); save(); });
+document.getElementById("applyRows").onclick=()=>{
+  const n=Math.max(1,Math.min(256,+sRows.value||32)), s=song();
+  s.ch=s.ch.map(a=>{ const b=a.slice(0,n); while(b.length<n) b.push(null); return b; });
+  s.rows=n; if(state.cursor.row>=n) state.cursor.row=n-1; buildGrid(); updateCode(); save();
+};
+
+/* ===================== Octava ======================================= */
+function setOct(o){ state.octave=Math.max(1,Math.min(8,o)); document.getElementById("octLbl").textContent=state.octave; buildPiano(); save(); }
+document.getElementById("octUp").onclick=()=>setOct(state.octave+1);
+document.getElementById("octDn").onclick=()=>setOct(state.octave-1);
+
+/* ===================== Teclado ====================================== */
+window.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA") return;
+  const k=e.key.toLowerCase();
+  if(e.key===" "){ e.preventDefault(); play(); return; }
+  if(e.key==="ArrowUp"){ e.preventDefault(); state.cursor.row=(state.cursor.row-1+song().rows)%song().rows; renderCursor(); return; }
+  if(e.key==="ArrowDown"){ e.preventDefault(); state.cursor.row=(state.cursor.row+1)%song().rows; renderCursor(); return; }
+  if(e.key==="ArrowLeft"){ e.preventDefault(); state.cursor.chan=(state.cursor.chan+2)%3; renderCursor(); return; }
+  if(e.key==="ArrowRight"){ e.preventDefault(); state.cursor.chan=(state.cursor.chan+1)%3; renderCursor(); return; }
+  if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); setCell(null); return; }
+  if(e.key==="`"){ e.preventDefault(); setCell("off"); return; }
+  if(k==="["){ setOct(state.octave-1); return; }
+  if(k==="]"){ setOct(state.octave+1); return; }
+  if(k in KEYS_LOW){ e.preventDefault(); enterNote((state.octave-1)*12+KEYS_LOW[k]); return; }
+  if(k in KEYS_HIGH){ e.preventDefault(); enterNote((state.octave)*12+KEYS_HIGH[k]); return; }
+});
+
+/* ===================== Exportación C ================================= */
+function ident(name){ let id=(name||"SONG").toUpperCase().replace(/[^A-Z0-9_]/g,"_"); if(/^[0-9]/.test(id)) id="_"+id; return id; }
+function evTok(ev){ if(ev===null) return "MUSIC_HOLD"; if(ev==="off") return "MUSIC_OFF"; return "MUSIC_NOTE("+ev+")"; }
+function uniqueIdents(){ const used={}, m=[];
+  state.songs.forEach((s,i)=>{ let id=ident(s.name); if(used[id]){ let k=2; while(used[id+"_"+k]) k++; id=id+"_"+k; } used[id]=1; m[i]=id; }); return m; }
+function updateCode(){
+  const idm=uniqueIdents();
+  let s="/* ===== MUSICA (generado por multieighties music-editor) =====\n"+
+        " * uso:  music_play(SONGS[n]);   y cada frame:  music_tick();\n"+
+        " * eventos: MUSIC_NOTE(semitono) · MUSIC_HOLD (sostener) · MUSIC_OFF (cortar) */\n\n";
+  const CH="ABC";
+  state.songs.forEach((sg,i)=>{ const id=idm[i];
+    for(let c=0;c<3;c++){ s+="static const uint8_t "+id+"_"+CH[c]+"["+sg.rows+"] = {\n\t";
+      for(let r=0;r<sg.rows;r++){ s+=evTok(sg.ch[c][r])+","+((r%8===7)?"\n\t":" "); }
+      s=s.replace(/\n\t$/,"\n")+"};\n";
+    }
+    s+="static const song_t "+id+" = { { "+id+"_A, "+id+"_B, "+id+"_C }, "+sg.rows+", "+sg.speed+", "+sg.volume+" };\n\n";
+  });
+  s+="static const song_t *const SONGS[] = {\n\t"+state.songs.map((_,i)=>"&"+idm[i]).join(", ")+"\n};\n";
+  s+="#define SONG_COUNT "+state.songs.length+"\n";
+  document.getElementById("code").value=s;
+}
+document.getElementById("copy").onclick=()=>{ const t=document.getElementById("code").value;
+  navigator.clipboard?.writeText(t).then(()=>{ const b=document.getElementById("copy"),o=b.textContent;
+    b.textContent="COPIADO ✓"; b.classList.add("on"); setTimeout(()=>{b.textContent=o;b.classList.remove("on");},900); }); };
+
+/* ===================== Refresco ====================================== */
+function refreshAll(){
+  sName.value=song().name; sSpeed.value=song().speed; sVol.value=song().volume; sRows.value=song().rows;
+  document.getElementById("octLbl").textContent=state.octave;
+  drawTracks(); buildPiano(); buildGrid(); updateCode();
+}
+refreshAll();
+</script>
+</body>
+</html>

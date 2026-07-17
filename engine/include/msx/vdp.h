@@ -22,6 +22,13 @@
 
 #include <stdint.h>
 
+/*
+ * Empaqueta un par (tinta, fondo) en el byte de color del VDP: (fg<<4)|bg.
+ * El cast a uint8_t evita el aviso de SDCC al plegar la constante y deja claro
+ * el tipo. Útil para construir tablas de color (p.ej. el 'colors' de tileset_t).
+ */
+#define VDP_COLOR(fg, bg) ((uint8_t)(((fg) << 4) | ((bg) & 0x0F)))
+
 typedef enum {
 	VDP_TEXT1      = 0,   /* SCREEN 0 */
 	VDP_GRAPHIC1   = 1,   /* SCREEN 1 */
@@ -47,12 +54,26 @@ void vdp_set_color(uint8_t fg, uint8_t bg);
  */
 void vdp_set_g1_color(uint8_t group, uint8_t fg, uint8_t bg);
 
+/*
+ * GRAPHIC1: fija de una vez el color de los 32 grupos. 'colors32' apunta a 32
+ * bytes, uno por grupo, con el formato (fg << 4) | bg. Equivale a 32 llamadas
+ * a vdp_set_g1_color pero con una sola escritura secuencial a VRAM.
+ */
+void vdp_set_g1_colors(const uint8_t *colors32);
+
 /* TEXT1 / GRAPHIC1: escribe un carácter / cadena en la celda (col,row). */
 void vdp_putchar(uint8_t col, uint8_t row, uint8_t ch);
 void vdp_print(uint8_t col, uint8_t row, const char *s);
 
 /* Define el patrón (8 bytes) de un tile en la tabla de patrones del modo actual. */
 void vdp_set_pattern(uint8_t tile, const uint8_t *data8);
+
+/*
+ * Define 'count' patrones consecutivos a partir del código 'first' en una sola
+ * escritura secuencial (count*8 bytes en 'data'). Útil para cargar un tileset
+ * completo de golpe. El rango first..first+count-1 debe caber en la tabla.
+ */
+void vdp_set_patterns(uint8_t first, const uint8_t *data, uint16_t count);
 
 /* Escribe 'n' números de tile en la tabla de nombres a partir de (col,row). */
 void vdp_set_tiles(uint8_t col, uint8_t row, const uint8_t *tiles, uint8_t n);

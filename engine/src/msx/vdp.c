@@ -207,6 +207,11 @@ void vdp_set_g1_color(uint8_t group, uint8_t fg, uint8_t bg)
 	VDPDAT = (fg << 4) | (bg & 0x0F);
 }
 
+void vdp_set_g1_colors(const uint8_t *colors32)
+{
+	vdp_copy(COL_G1, colors32, 32);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Primitivas por modo                                                        */
 /* -------------------------------------------------------------------------- */
@@ -227,6 +232,11 @@ void vdp_print(uint8_t col, uint8_t row, const char *s)
 void vdp_set_pattern(uint8_t tile, const uint8_t *data8)
 {
 	vdp_copy(s_pat_base + (uint16_t)tile * 8, data8, 8);
+}
+
+void vdp_set_patterns(uint8_t first, const uint8_t *data, uint16_t count)
+{
+	vdp_copy(s_pat_base + (uint16_t)first * 8, data, count * 8);
 }
 
 void vdp_set_tiles(uint8_t col, uint8_t row, const uint8_t *tiles, uint8_t n)

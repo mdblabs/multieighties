@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MULTIEIGHTIES · EDITOR DE ESCENARIOS</title>
+<style>
+  :root{
+    --msx-blue:#1e1ba8; --msx-dark:#0a0940; --msx-panel:#2422c9;
+    --msx-cyan:#65dbef; --msx-white:#fff; --msx-green:#3eb849;
+    --msx-red:#db6559; --msx-yellow:#ded087; --msx-line:#5955e0;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{ background:var(--msx-dark); color:var(--msx-cyan);
+    font-family:"Courier New",monospace; font-weight:bold; letter-spacing:.5px;
+    text-transform:uppercase; padding:14px;
+    background-image:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.18) 2px 3px); }
+  h1,h2,h3{ margin:0; color:var(--msx-white); }
+  .frame{ max-width:1320px; margin:0 auto; border:3px solid var(--msx-line);
+    background:var(--msx-blue); box-shadow:0 0 0 3px var(--msx-dark),0 0 24px rgba(101,219,239,.15); }
+  .titlebar{ background:var(--msx-cyan); color:var(--msx-dark); padding:6px 12px;
+    display:flex; justify-content:space-between; align-items:center; font-size:15px; }
+  .titlebar .badge{ color:var(--msx-blue); }
+  .titlebar .tbtn{ text-decoration:none; color:var(--msx-white); background:var(--msx-line);
+    border:2px solid #8f8cff; border-bottom-color:#2a2794; border-right-color:#2a2794; padding:3px 10px; font-size:12px; }
+  .titlebar .tbtn:hover{ background:#6f6cff; }
+
+  .layout{ display:flex; flex-wrap:wrap; gap:14px; padding:14px; }
+  .col{ display:flex; flex-direction:column; gap:14px; }
+  .col.a{ flex:0 0 260px; }
+  .col.b{ flex:1 1 420px; min-width:380px; }
+  .col.c{ flex:1 1 300px; min-width:280px; }
+
+  .panel{ border:2px solid var(--msx-line); background:var(--msx-panel); padding:10px; }
+  .panel > h3{ font-size:12px; color:var(--msx-yellow); border-bottom:1px dashed var(--msx-line);
+    padding-bottom:6px; margin-bottom:10px; display:flex; justify-content:space-between; }
+  .panel > h3 span{ color:var(--msx-cyan); }
+
+  button,.btn{ font-family:inherit; font-weight:bold; text-transform:uppercase; color:var(--msx-white);
+    background:var(--msx-line); border:2px solid #8f8cff; border-bottom-color:#2a2794;
+    border-right-color:#2a2794; padding:6px 9px; cursor:pointer; font-size:11px; letter-spacing:.5px; }
+  button:hover{ background:#6f6cff; }
+  button:active{ border-color:#2a2794; border-bottom-color:#8f8cff; border-right-color:#8f8cff; }
+  button.on{ background:var(--msx-green); border-color:#7be089; color:var(--msx-dark); }
+  button.danger:hover{ background:var(--msx-red); }
+  .row{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .sp{ flex:1 1 auto; }
+  label{ font-size:11px; color:var(--msx-cyan); }
+  input[type=text],input[type=number],select{ font-family:inherit; font-weight:bold; text-transform:uppercase;
+    background:var(--msx-dark); color:var(--msx-cyan); border:2px solid var(--msx-line); padding:5px; font-size:12px; }
+  input[type=number]{ width:60px; } input[type=text]{ width:100%; }
+  select{ width:100%; }
+
+  .scenes{ display:flex; flex-direction:column; gap:4px; max-height:200px; overflow:auto; }
+  .scn{ display:flex; align-items:center; gap:6px; border:2px solid var(--msx-line);
+    background:var(--msx-dark); padding:5px 7px; cursor:pointer; font-size:12px; }
+  .scn.sel{ border-color:var(--msx-yellow); color:var(--msx-yellow); }
+  .scn .dot{ width:8px;height:8px;background:var(--msx-green);border-radius:50%; }
+
+  #mapwrap{ max-width:100%; max-height:420px; overflow:auto; border:2px solid var(--msx-cyan); background:#000; }
+  #map{ image-rendering:pixelated; display:block; touch-action:none; cursor:crosshair; }
+
+  .palette{ display:grid; grid-template-columns:repeat(8,1fr); gap:3px; }
+  .swatch{ position:relative; aspect-ratio:1/1; border:2px solid #00000066; cursor:pointer; }
+  .swatch.sel{ border-color:var(--msx-white); box-shadow:0 0 0 2px var(--msx-yellow); }
+  .swatch .idx{ position:absolute; bottom:0; right:1px; font-size:8px; color:#000; text-shadow:0 0 2px #fff,0 0 2px #fff; }
+
+  .tilebank,.spritebank{ display:flex; flex-wrap:wrap; gap:4px; max-height:150px; overflow:auto; }
+  .tilebank canvas,.spritebank canvas{ image-rendering:pixelated; width:28px; height:28px;
+    border:2px solid var(--msx-dark); cursor:pointer; background:#000; }
+  .tilebank canvas.sel,.spritebank canvas.sel{ border-color:var(--msx-yellow); }
+
+  .exits{ display:grid; grid-template-columns:auto 1fr; gap:6px 8px; align-items:center; }
+  #graph{ width:100%; height:180px; background:var(--msx-dark); border:2px solid var(--msx-line); }
+
+  textarea{ width:100%; min-height:180px; resize:vertical; font-family:"Courier New",monospace;
+    font-size:11px; font-weight:bold; background:var(--msx-dark); color:var(--msx-green);
+    border:2px solid var(--msx-line); padding:8px; text-transform:none; }
+  .hint{ font-size:10px; color:#9fb7ff; text-transform:none; letter-spacing:0; }
+  .warn{ color:var(--msx-yellow); }
+  .foot{ padding:8px 14px; font-size:10px; color:#9fb7ff; text-transform:none; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="titlebar">
+    <a class="tbtn" href="index.html" title="Volver al menu">◄ MENU</a>
+    <span>▚ MULTIEIGHTIES · EDITOR DE ESCENARIOS</span>
+    <span class="badge">GRAFO DE PANTALLAS</span>
+  </div>
+
+  <div class="layout">
+    <!-- ============ COL A: escenas + propiedades + grafo ============== -->
+    <div class="col a">
+      <div class="panel">
+        <h3>ESCENAS <span id="scount"></span></h3>
+        <div class="scenes" id="scenes"></div>
+        <div class="row" style="margin-top:8px">
+          <button id="sNew">+ NUEVA</button>
+          <button id="sDup">DUPLICAR</button>
+          <button id="sDel" class="danger">BORRAR</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>PROPIEDADES</h3>
+        <label>NOMBRE (ID EN C)</label>
+        <input type="text" id="sName" style="margin:4px 0 8px">
+        <div class="row" style="margin-bottom:10px">
+          <label style="flex:0 0 auto">MUSICA</label>
+          <input type="number" id="sMusic" min="0" max="255" value="0">
+          <span class="hint">pista PSG (0 = ninguna, N = SONGS[N-1])</span>
+        </div>
+        <label>SALIDAS DIRECCIONALES</label>
+        <div class="exits" style="margin-top:6px">
+          <label>↑ ARRIBA</label>  <select id="exUp"></select>
+          <label>↓ ABAJO</label>   <select id="exDown"></select>
+          <label>← IZQ.</label>    <select id="exLeft"></select>
+          <label>→ DER.</label>    <select id="exRight"></select>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>GRAFO <span class="hint">clic = ir a la escena</span></h3>
+        <svg id="graph" viewBox="0 0 260 180" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </div>
+
+    <!-- ============ COL B: mapa + sprites ============================= -->
+    <div class="col b">
+      <div class="panel">
+        <h3>PANTALLA <span id="mapinfo"></span></h3>
+        <div class="row" style="margin-bottom:8px">
+          <button id="mTiles" class="on">▦ TILES</button>
+          <button id="mSprites">👾 SPRITES</button>
+          <span class="sp"></span>
+          <label>ANCHO</label><input type="number" id="mCols" min="1" max="255" value="32">
+          <label>ALTO</label><input type="number" id="mRows" min="1" max="255" value="24">
+          <button id="mApply">APLICAR</button>
+        </div>
+        <p class="hint" id="modehint" style="margin:0 0 8px"></p>
+        <div id="mapwrap"><canvas id="map" width="384" height="288"></canvas></div>
+        <div class="row" style="margin-top:8px">
+          <button id="mFill">RELLENAR TILE</button>
+          <button id="mClear" class="danger">VACIAR MAPA</button>
+          <button id="spDel" class="danger">BORRAR SPRITE SEL.</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ COL C: recursos + export ========================== -->
+    <div class="col c">
+      <div class="panel">
+        <h3>TILESET <span id="tsinfo"></span></h3>
+        <p class="hint" id="tsnote" style="margin:0 0 6px"></p>
+        <div class="tilebank" id="tilebank"></div>
+        <div class="row" style="margin-top:6px">
+          <button id="tsReload">🔄 RECARGAR DEL EDITOR DE TILES</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>SPRITES</h3>
+        <p class="hint" id="spnote" style="margin:0 0 6px"></p>
+        <div class="spritebank" id="spritebank"></div>
+        <div class="row" style="margin-top:6px">
+          <button id="spReload">🔄 RECARGAR DEL EDITOR DE SPRITES</button>
+        </div>
+        <div id="spProps" style="margin-top:8px; display:none">
+          <label>SPRITE SELECCIONADO</label>
+          <div class="row" style="margin-top:4px">
+            <label style="flex:0 0 auto">PATRON</label><input type="number" id="spPat" min="0" max="252" value="0">
+            <label style="flex:0 0 auto">X</label><input type="number" id="spX" min="0" max="255" value="0">
+            <label style="flex:0 0 auto">Y</label><input type="number" id="spY" min="0" max="207" value="0">
+          </div>
+          <label style="display:block;margin-top:6px">COLOR</label>
+          <div class="palette" id="spCol" style="margin-top:4px"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>CODIGO C <span class="hint">— scene_load()</span></h3>
+        <div class="row" style="margin-bottom:6px"><button id="copy">COPIAR</button></div>
+        <textarea id="code" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Guardado en tu navegador (localStorage). El tileset y los sprites se comparten con las otras herramientas
+    cuando abres el toolkit con «make tools». Formato compatible con engine/include/msx/scene.h.
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===================== Paleta MSX ===================================== */
+const MSX=[null,"#000000","#3eb849","#74d07d","#5955e0","#8076f1","#b95e51","#65dbef",
+  "#db6559","#ff897d","#ccc35e","#ded087","#3aa241","#b766b5","#cccccc","#ffffff"];
+const NAMES=["TRANSP.","NEGRO","VERDE M","VERDE C","AZUL O","AZUL C","ROJO O","CIAN",
+  "ROJO M","ROJO C","AMAR O","AMAR C","VERDE O","MAGENTA","GRIS","BLANCO"];
+const STORE="me_scenes_v1", TILES_STORE="me_tiles_v1", SPR_STORE="me_sprites_v1";
+const DIRS=["up","down","left","right"], DIRLBL=["↑","↓","←","→"];
+const grpOf=i=>i>>3, bit=(b,x)=>(b>>(7-x))&1;
+
+/* ===================== Tileset por defecto (fallback) ================= */
+function defaultTileset(){
+  const tiles=[]; for(let i=0;i<8;i++) tiles.push([0,0,0,0,0,0,0,0]);
+  tiles[1]=[0xFF,0x81,0xBD,0xA5,0xA5,0xBD,0x81,0xFF];   /* bloque */
+  tiles[2]=[0x55,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF];   /* suelo  */
+  tiles[3]=[0xAA,0x55,0xAA,0x55,0xAA,0x55,0xAA,0x55];   /* trama  */
+  const groups=[]; for(let g=0;g<32;g++) groups.push({fg:15,bg:1});
+  groups[0]={fg:15,bg:4};
+  return { tiles, groups };
+}
+
+/* ===================== Estado ========================================= */
+let nextId=1;
+function newScene(name){
+  return { id:nextId++, name:name||("SCENE"+nextId), music:0,
+    map:{ cols:32, rows:24, cells:new Array(32*24).fill(0) },
+    sprites:[], exits:[null,null,null,null] };
+}
+function defState(){
+  const s=newScene("SCENE_A");
+  return { scenes:[s], cur:0, tileset:defaultTileset(), spriteSlots:[],
+           mode:"tiles", paintTile:1, placeSlot:0, sel:-1, spCol:11, nextId:2 };
+}
+let state=load()||defState();
+if(state.nextId) nextId=state.nextId;
+
+function save(){ state.nextId=nextId; try{ localStorage.setItem(STORE,JSON.stringify(state)); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(STORE));
+  if(s&&s.scenes&&s.scenes.length) return s; }catch(e){} return null; }
+
+const cur=()=>state.scenes[state.cur];
+const idIndex=id=>state.scenes.findIndex(s=>s.id===id);
+
+/* ===================== Importar recursos (otras herramientas) ========= */
+function importTileset(silent){
+  try{ const t=JSON.parse(localStorage.getItem(TILES_STORE));
+    if(t&&t.tiles&&t.groups){ state.tileset={ tiles:t.tiles.map(a=>a.slice()), groups:t.groups.map(g=>({fg:g.fg,bg:g.bg})) };
+      if(!silent) note("tsnote","Tileset importado del editor de tiles ("+t.tiles.length+" tiles).");
+      return true; } }catch(e){}
+  if(!silent) note("tsnote","No hay tileset guardado; usando el de por defecto. Crea tiles en el editor de tiles.",true);
+  return false;
+}
+function importSprites(silent){
+  try{ const s=JSON.parse(localStorage.getItem(SPR_STORE));
+    if(s&&s.slots&&s.slots.length){ state.spriteSlots=s.slots.map(sl=>({name:sl.name,N:sl.N,ink:sl.ink,bg:sl.bg,px:sl.px.slice()}));
+      if(!silent) note("spnote","Importados "+s.slots.length+" sprites del editor de sprites.");
+      return true; } }catch(e){}
+  if(!silent) note("spnote","No hay sprites guardados. Colócalos por número de patrón, o créalos en el editor de sprites.",true);
+  return false;
+}
+function note(id,msg,warn){ const el=document.getElementById(id); el.textContent=msg; el.className="hint"+(warn?" warn":""); }
+
+/* ===================== Render de tiles/sprites ======================== */
+function tileCanvas(cv,idx,scale){
+  const ts=state.tileset, t=ts.tiles[idx]||[0,0,0,0,0,0,0,0], g=ts.groups[grpOf(idx)]||{fg:15,bg:1};
+  cv.width=8*scale; cv.height=8*scale; const c=cv.getContext("2d");
+  c.fillStyle=MSX[g.bg]||"#000"; c.fillRect(0,0,cv.width,cv.height);
+  c.fillStyle=MSX[g.fg]||"#f0f";
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++) if(bit(t[y],x)) c.fillRect(x*scale,y*scale,scale,scale);
+}
+function slotCanvas(cv,slot,scale){
+  const N=slot.N; cv.width=N*scale; cv.height=N*scale; const c=cv.getContext("2d");
+  c.fillStyle=MSX[slot.bg]||"#000"; c.fillRect(0,0,cv.width,cv.height);
+  c.fillStyle=MSX[slot.ink]||"#f0f";
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++) if(slot.px[y*N+x]) c.fillRect(x*scale,y*scale,scale,scale);
+}
+
+/* ===================== Mapa + sprites (lienzo) ======================== */
+const map=document.getElementById("map"), mctx=map.getContext("2d");
+let mcell=12, dragging=false, dragMoved=false, action=null;
+function calcCell(){ return Math.max(7, Math.min(16, Math.floor(440/cur().map.cols))); }
+function drawScene(){
+  const S=cur(), M=S.map; mcell=calcCell();
+  map.width=M.cols*mcell; map.height=M.rows*mcell;
+  const ts=state.tileset;
+  for(let y=0;y<M.rows;y++)for(let x=0;x<M.cols;x++){
+    const i=M.cells[y*M.cols+x]||0, px=x*mcell, py=y*mcell;
+    if(i===0){ const h=mcell/2; mctx.fillStyle="#0d0d24"; mctx.fillRect(px,py,mcell,mcell);
+      mctx.fillStyle="#191940"; mctx.fillRect(px,py,h,h); mctx.fillRect(px+h,py+h,h,h); continue; }
+    const t=ts.tiles[i]||[0,0,0,0,0,0,0,0], g=ts.groups[grpOf(i)]||{fg:15,bg:1}, s=mcell/8;
+    mctx.fillStyle=MSX[g.bg]||"#000"; mctx.fillRect(px,py,mcell,mcell);
+    mctx.fillStyle=MSX[g.fg]||"#f0f";
+    for(let ty=0;ty<8;ty++)for(let tx=0;tx<8;tx++) if(bit(t[ty],tx)) mctx.fillRect(px+tx*s,py+ty*s,Math.ceil(s),Math.ceil(s));
+  }
+  /* rejilla tenue */
+  mctx.strokeStyle="rgba(101,219,239,.10)";
+  for(let x=0;x<=M.cols;x++){ const p=Math.round(x*mcell)+.5; mctx.beginPath();mctx.moveTo(p,0);mctx.lineTo(p,map.height);mctx.stroke(); }
+  for(let y=0;y<=M.rows;y++){ const p=Math.round(y*mcell)+.5; mctx.beginPath();mctx.moveTo(0,p);mctx.lineTo(map.width,p);mctx.stroke(); }
+  /* recuadro de una pantalla 32x24 */
+  mctx.strokeStyle="rgba(222,208,135,.55)"; mctx.lineWidth=2;
+  mctx.strokeRect(1,1,Math.min(32,M.cols)*mcell-2,Math.min(24,M.rows)*mcell-2);
+  /* sprites colocados */
+  const sc=mcell/8;
+  S.sprites.forEach((sp,idx)=>{
+    const slot=state.spriteSlots[sp.slot], N=slot?slot.N:16;
+    const px=sp.x*sc, py=sp.y*sc, w=N*sc;
+    if(slot){ mctx.fillStyle=MSX[sp.col]||"#f0f";
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++) if(slot.px[y*N+x]) mctx.fillRect(px+x*sc,py+y*sc,Math.ceil(sc),Math.ceil(sc));
+    } else { mctx.fillStyle=(MSX[sp.col]||"#f0f")+"cc"; mctx.fillRect(px,py,w,w); }
+    mctx.strokeStyle= idx===state.sel? "#ded087":"rgba(255,255,255,.5)";
+    mctx.lineWidth= idx===state.sel?2:1; mctx.strokeRect(px+.5,py+.5,w,w);
+  });
+  document.getElementById("mapinfo").textContent=M.cols+" × "+M.rows+" · "+S.sprites.length+" sprites";
+}
+function toMapCell(ev){ const r=map.getBoundingClientRect(), M=cur().map;
+  return { x:Math.floor((ev.clientX-r.left)/r.width*M.cols), y:Math.floor((ev.clientY-r.top)/r.height*M.rows) }; }
+function toVdpPx(ev){ const r=map.getBoundingClientRect(), M=cur().map;
+  return { x:Math.round((ev.clientX-r.left)/r.width*M.cols*8), y:Math.round((ev.clientY-r.top)/r.height*M.rows*8) }; }
+function spriteAt(vx,vy){ const S=cur();
+  for(let i=S.sprites.length-1;i>=0;i--){ const sp=S.sprites[i], slot=state.spriteSlots[sp.slot], N=slot?slot.N:16;
+    if(vx>=sp.x&&vx<sp.x+N&&vy>=sp.y&&vy<sp.y+N) return i; } return -1; }
+
+map.addEventListener("pointerdown",ev=>{ ev.preventDefault(); map.setPointerCapture(ev.pointerId); dragging=true; dragMoved=false;
+  if(state.mode==="tiles"){
+    action=(ev.button===2)?0:state.paintTile; paintTile(ev);
+  } else {
+    const v=toVdpPx(ev), hit=spriteAt(v.x,v.y);
+    if(hit>=0){ state.sel=hit; action="move"; }
+    else if(ev.button!==2){ placeSprite(v); action="move"; }
+    else action=null;
+    refreshSel(); drawScene();
+  }
+});
+map.addEventListener("pointermove",ev=>{ if(!dragging) return; dragMoved=true;
+  if(state.mode==="tiles") paintTile(ev);
+  else if(action==="move"&&state.sel>=0){ const v=toVdpPx(ev), sp=cur().sprites[state.sel];
+    sp.x=Math.max(0,Math.min(255,v.x)); sp.y=Math.max(0,Math.min(207,v.y)); refreshSel(); drawScene(); }
+});
+map.addEventListener("pointerup",()=>{ if(dragging){ dragging=false; updateCode(); save(); } });
+map.addEventListener("pointercancel",()=>dragging=false);
+map.addEventListener("contextmenu",ev=>ev.preventDefault());
+
+function paintTile(ev){ const c=toMapCell(ev), M=cur().map;
+  if(c.x<0||c.y<0||c.x>=M.cols||c.y>=M.rows) return; const idx=c.y*M.cols+c.x;
+  if(M.cells[idx]!==action){ M.cells[idx]=action; drawScene(); } }
+function placeSprite(v){ const S=cur(), slot=state.spriteSlots[state.placeSlot];
+  S.sprites.push({ x:Math.max(0,Math.min(255,v.x)), y:Math.max(0,Math.min(207,v.y)),
+    pat:state.placeSlot*4, col: slot?slot.ink:state.spCol, slot:state.placeSlot });
+  state.sel=S.sprites.length-1; }
+
+/* ===================== Bancos (palette de tiles y sprites) ============ */
+function drawTileBank(){
+  const el=document.getElementById("tilebank"); el.innerHTML="";
+  const n=state.tileset.tiles.length;
+  for(let i=0;i<n;i++){ const cv=document.createElement("canvas"); tileCanvas(cv,i,14);
+    if(i===state.paintTile) cv.className="sel"; cv.title="tile #"+i+(i===0?" (vacío)":"");
+    cv.onclick=()=>{ state.paintTile=i; drawTileBank(); save(); }; el.appendChild(cv); }
+  document.getElementById("tsinfo").textContent=n+" tiles";
+}
+function drawSpriteBank(){
+  const el=document.getElementById("spritebank"); el.innerHTML="";
+  if(!state.spriteSlots.length){ el.innerHTML='<span class="hint">— sin sprites; colócalos por patrón —</span>'; }
+  state.spriteSlots.forEach((slot,i)=>{ const cv=document.createElement("canvas"); slotCanvas(cv,slot,slot.N===8?3:2);
+    if(i===state.placeSlot) cv.className="sel"; cv.title=slot.name+" ("+slot.N+"x"+slot.N+")";
+    cv.onclick=()=>{ state.placeSlot=i; state.mode="sprites"; setMode(); drawSpriteBank(); save(); }; el.appendChild(cv); });
+}
+
+/* ===================== Paletas de color ============================== */
+function buildPalette(el,onPick){ el.innerHTML="";
+  for(let i=1;i<16;i++){ const d=document.createElement("div"); d.className="swatch";
+    d.style.background=MSX[i]; d.dataset.i=i; d.title=i+" "+NAMES[i];
+    d.innerHTML='<span class="idx">'+i+'</span>'; d.onclick=()=>onPick(i); el.appendChild(d); } }
+buildPalette(document.getElementById("spCol"),i=>{ if(state.sel>=0){ cur().sprites[state.sel].col=i; refreshSel(); drawScene(); updateCode(); save(); } });
+
+/* ===================== Escenas (lista + CRUD) ======================== */
+function drawScenes(){
+  const el=document.getElementById("scenes"); el.innerHTML="";
+  state.scenes.forEach((s,i)=>{ const d=document.createElement("div"); d.className="scn"+(i===state.cur?" sel":"");
+    d.innerHTML='<span class="dot"></span>'+ident(s.name);
+    d.onclick=()=>{ state.cur=i; state.sel=-1; refreshAll(); save(); }; el.appendChild(d); });
+  document.getElementById("scount").textContent=state.scenes.length+" escenas";
+}
+document.getElementById("sNew").onclick=()=>{ state.scenes.push(newScene("SCENE_"+String.fromCharCode(65+state.scenes.length%26)));
+  state.cur=state.scenes.length-1; state.sel=-1; refreshAll(); save(); };
+document.getElementById("sDup").onclick=()=>{ const s=cur();
+  const c={ id:nextId++, name:s.name+"_2", music:s.music,
+    map:{cols:s.map.cols,rows:s.map.rows,cells:s.map.cells.slice()},
+    sprites:s.sprites.map(sp=>({...sp})), exits:[null,null,null,null] };
+  state.scenes.push(c); state.cur=state.scenes.length-1; state.sel=-1; refreshAll(); save(); };
+document.getElementById("sDel").onclick=()=>{ if(state.scenes.length<=1) return;
+  const goneId=cur().id; state.scenes.splice(state.cur,1);
+  state.scenes.forEach(s=>s.exits=s.exits.map(e=>e===goneId?null:e));   /* limpia enlaces rotos */
+  state.cur=Math.max(0,state.cur-1); state.sel=-1; refreshAll(); save(); };
+
+/* ===================== Propiedades + salidas ========================= */
+const sName=document.getElementById("sName"), sMusic=document.getElementById("sMusic");
+sName.addEventListener("input",()=>{ cur().name=sName.value; drawScenes(); fillExitSelects(); drawGraph(); updateCode(); save(); });
+sMusic.addEventListener("input",()=>{ cur().music=Math.max(0,Math.min(255,+sMusic.value||0)); updateCode(); save(); });
+const exSel={ up:document.getElementById("exUp"), down:document.getElementById("exDown"),
+  left:document.getElementById("exLeft"), right:document.getElementById("exRight") };
+function fillExitSelects(){
+  DIRS.forEach((dir,di)=>{ const sel=exSel[dir]; sel.innerHTML="";
+    const none=document.createElement("option"); none.value=""; none.textContent="— NINGUNA —"; sel.appendChild(none);
+    state.scenes.forEach((s,i)=>{ if(i===state.cur) return; const o=document.createElement("option");
+      o.value=s.id; o.textContent=ident(s.name); sel.appendChild(o); });
+    sel.value = cur().exits[di]==null? "" : String(cur().exits[di]);
+    sel.onchange=()=>{ cur().exits[di]= sel.value===""?null:+sel.value; drawGraph(); updateCode(); save(); };
+  });
+}
+
+/* ===================== Grafo SVG (layout espacial por salidas) ======= */
+const OFF={0:[0,-1],1:[0,1],2:[-1,0],3:[1,0]};
+function layout(){
+  const S=state.scenes, pos={}, taken={};
+  if(!S.length) return pos;
+  const q=[0]; pos[S[0].id]=[0,0]; taken["0,0"]=1;
+  while(q.length){ const si=q.shift(), s=S[si], [x,y]=pos[s.id];
+    s.exits.forEach((tid,d)=>{ if(tid==null) return; const ti=idIndex(tid); if(ti<0) return; const t=S[ti];
+      if(pos[t.id]) return; let nx=x+OFF[d][0], ny=y+OFF[d][1];
+      while(taken[nx+","+ny]){ nx+=OFF[d][0]; ny+=OFF[d][1]; }
+      pos[t.id]=[nx,ny]; taken[nx+","+ny]=1; q.push(ti); });
+  }
+  let col=0; S.forEach(s=>{ if(!pos[s.id]){ while(taken[col+",99"]) col++; pos[s.id]=[col,99]; taken[col+",99"]=1; col++; } });
+  return pos;
+}
+function drawGraph(){
+  const svg=document.getElementById("graph"), S=state.scenes, pos=layout();
+  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  S.forEach(s=>{ const [x,y]=pos[s.id]; minx=Math.min(minx,x);miny=Math.min(miny,y);maxx=Math.max(maxx,x);maxy=Math.max(maxy,y); });
+  const gw=(maxx-minx+1), gh=(maxy-miny+1), NW=54, NH=26, GX=70, GY=44;
+  const W=Math.max(260,gw*GX+16), H=Math.max(180,gh*GY+16);
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  const cx=id=>{ const [x]=pos[id]; return 8+(x-minx)*GX+NW/2; };
+  const cy=id=>{ const [,y]=pos[id]; return 8+(y-miny)*GY+NH/2; };
+  let s='<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">'+
+        '<path d="M0,0 L6,3 L0,6 Z" fill="#65dbef"/></marker></defs>';
+  S.forEach(sc=>{ sc.exits.forEach(tid=>{ if(tid==null) return; if(idIndex(tid)<0) return;
+    s+='<line x1="'+cx(sc.id)+'" y1="'+cy(sc.id)+'" x2="'+cx(tid)+'" y2="'+cy(tid)+
+       '" stroke="#65dbef" stroke-width="1.5" opacity=".7" marker-end="url(#ah)"/>'; }); });
+  S.forEach((sc,i)=>{ const [x,y]=pos[sc.id], px=8+(x-minx)*GX, py=8+(y-miny)*GY;
+    const on=i===state.cur;
+    s+='<g class="node" data-i="'+i+'" style="cursor:pointer">'+
+       '<rect x="'+px+'" y="'+py+'" width="'+NW+'" height="'+NH+'" rx="3" fill="'+(on?"#3eb849":"#2422c9")+
+       '" stroke="'+(on?"#ded087":"#5955e0")+'" stroke-width="2"/>'+
+       '<text x="'+(px+NW/2)+'" y="'+(py+NH/2+3)+'" fill="'+(on?"#0a0940":"#65dbef")+
+       '" font-family="Courier New" font-size="8" font-weight="bold" text-anchor="middle">'+
+       ident(sc.name).slice(0,9)+'</text></g>'; });
+  svg.innerHTML=s;
+  [...svg.querySelectorAll(".node")].forEach(g=>g.onclick=()=>{ state.cur=+g.dataset.i; state.sel=-1; refreshAll(); save(); });
+}
+
+/* ===================== Modo tiles/sprites ============================ */
+function setMode(){ state.mode= state.mode==="sprites"?"sprites":"tiles";
+  document.getElementById("mTiles").classList.toggle("on",state.mode==="tiles");
+  document.getElementById("mSprites").classList.toggle("on",state.mode==="sprites");
+  document.getElementById("modehint").textContent= state.mode==="tiles"
+    ? "Clic izq: pinta el tile activo · clic der: vacía la celda."
+    : "Clic: coloca el sprite activo o selecciona uno · arrastra: mueve · clic der en vacío: nada.";
+  save(); }
+document.getElementById("mTiles").onclick=()=>{ state.mode="tiles"; setMode(); };
+document.getElementById("mSprites").onclick=()=>{ state.mode="sprites"; setMode(); };
+
+/* ===================== Herramientas de mapa ========================== */
+document.getElementById("mApply").onclick=()=>{ const S=cur(), M=S.map;
+  const cols=Math.max(1,Math.min(255,+document.getElementById("mCols").value||32));
+  const rows=Math.max(1,Math.min(255,+document.getElementById("mRows").value||24));
+  const nc=new Array(cols*rows).fill(0);
+  for(let y=0;y<Math.min(rows,M.rows);y++)for(let x=0;x<Math.min(cols,M.cols);x++) nc[y*cols+x]=M.cells[y*M.cols+x];
+  M.cols=cols; M.rows=rows; M.cells=nc; drawScene(); updateCode(); save(); };
+document.getElementById("mFill").onclick=()=>{ cur().map.cells.fill(state.paintTile); drawScene(); updateCode(); save(); };
+document.getElementById("mClear").onclick=()=>{ cur().map.cells.fill(0); drawScene(); updateCode(); save(); };
+document.getElementById("spDel").onclick=()=>{ if(state.sel>=0){ cur().sprites.splice(state.sel,1); state.sel=-1; refreshSel(); drawScene(); updateCode(); save(); } };
+
+/* Editor del sprite seleccionado */
+document.getElementById("spPat").addEventListener("input",e=>{ if(state.sel>=0){ cur().sprites[state.sel].pat=Math.max(0,Math.min(252,+e.target.value||0)); updateCode(); save(); }});
+document.getElementById("spX").addEventListener("input",e=>{ if(state.sel>=0){ cur().sprites[state.sel].x=Math.max(0,Math.min(255,+e.target.value||0)); drawScene(); updateCode(); save(); }});
+document.getElementById("spY").addEventListener("input",e=>{ if(state.sel>=0){ cur().sprites[state.sel].y=Math.max(0,Math.min(207,+e.target.value||0)); drawScene(); updateCode(); save(); }});
+
+/* Reload de recursos */
+document.getElementById("tsReload").onclick=()=>{ importTileset(false); drawTileBank(); drawScene(); updateCode(); save(); };
+document.getElementById("spReload").onclick=()=>{ importSprites(false); drawSpriteBank(); drawScene(); updateCode(); save(); };
+
+/* ===================== Exportación C ================================= */
+function ident(name){ let id=(name||"SCENE").toUpperCase().replace(/[^A-Z0-9_]/g,"_"); if(/^[0-9]/.test(id)) id="_"+id; return id; }
+const hx=b=>"0x"+(b&0xFF).toString(16).toUpperCase().padStart(2,"0");
+function usedTileCount(){
+  let mx=0; state.tileset.tiles.forEach((t,i)=>{ if(t.some(b=>b)) mx=Math.max(mx,i); });
+  state.scenes.forEach(s=>s.map.cells.forEach(v=>{ if(v) mx=Math.max(mx,v); })); return mx+1;
+}
+function uniqueIdents(){ const used={}, m={};
+  state.scenes.forEach(s=>{ let id=ident(s.name); if(used[id]){ let k=2; while(used[id+"_"+k]) k++; id=id+"_"+k; } used[id]=1; m[s.id]=id; }); return m; }
+function updateCode(){
+  const ts=state.tileset, count=usedTileCount(), idmap=uniqueIdents();
+  let s="/* ===== ESCENARIOS (generado por multieighties scene-editor) =====\n"+
+        " * uso: vdp_set_mode(VDP_GRAPHIC1); vdp_sprite_config(...); scene_load(&<ESCENA>);\n"+
+        " * Recuerda subir los patrones de sprite (editor de sprites) a los números usados. */\n\n";
+  /* tileset compartido */
+  s+="static const uint8_t PATTERNS["+count+" * 8] = {\n";
+  for(let i=0;i<count;i++){ const t=ts.tiles[i]||[0,0,0,0,0,0,0,0];
+    s+="\t"+t.map(hx).join(",")+",  /* #"+i+" */\n"; }
+  s+="};\n\n";
+  s+="static const uint8_t COLORS[32] = {\n";
+  for(let g=0;g<32;g++){ const c=ts.groups[g]||{fg:15,bg:1};
+    s+=(g%8===0?"\t":"")+"VDP_COLOR("+c.fg+","+c.bg+"),"+((g%8===7)?"\n":" "); }
+  s+="};\n\n";
+  s+="static const tileset_t TS = { "+count+", PATTERNS, COLORS };\n\n";
+  /* por escena: mapa + sprites */
+  state.scenes.forEach(sc=>{ const id=idmap[sc.id], M=sc.map;
+    s+="static const uint8_t MAP_"+id+"["+M.rows+" * "+M.cols+"] = {\n";
+    for(let y=0;y<M.rows;y++){ s+="\t"; for(let x=0;x<M.cols;x++) s+=(M.cells[y*M.cols+x]||0)+","; s+="\n"; }
+    s+="};\n";
+    if(sc.sprites.length){ s+="static const scene_sprite_t SPR_"+id+"["+sc.sprites.length+"] = {\n";
+      sc.sprites.forEach(sp=>{ s+="\t{ "+sp.x+", "+sp.y+", "+sp.pat+", "+sp.col+" },\n"; }); s+="};\n"; }
+    s+="\n";
+  });
+  /* forward decls */
+  s+="/* grafo de escenas (declaración adelantada, luego definición) */\n";
+  s+=state.scenes.map(sc=>"extern const scene_t "+idmap[sc.id]+";").join("\n")+"\n\n";
+  /* definiciones */
+  state.scenes.forEach(sc=>{ const id=idmap[sc.id], M=sc.map;
+    const spr=sc.sprites.length? "SPR_"+id : "0";
+    const ex=sc.exits.map(tid=>{ if(tid==null) return "0"; return idIndex(tid)<0? "0" : "&"+idmap[tid]; });
+    s+="const scene_t "+id+" = {\n"+
+       "\t&TS, MAP_"+id+", "+M.cols+", "+M.rows+", "+spr+", "+sc.sprites.length+", "+sc.music+",\n"+
+       "\t{ "+ex[0]+", "+ex[1]+", "+ex[2]+", "+ex[3]+" }   /* up, down, left, right */\n};\n";
+  });
+  document.getElementById("code").value=s;
+}
+document.getElementById("copy").onclick=()=>{ const t=document.getElementById("code").value;
+  navigator.clipboard?.writeText(t).then(()=>{ const b=document.getElementById("copy"),o=b.textContent;
+    b.textContent="COPIADO ✓"; b.classList.add("on"); setTimeout(()=>{b.textContent=o;b.classList.remove("on");},900); }); };
+
+/* ===================== Refresco ====================================== */
+function refreshSel(){
+  const has=state.sel>=0 && state.sel<cur().sprites.length;
+  document.getElementById("spProps").style.display=has?"block":"none";
+  if(has){ const sp=cur().sprites[state.sel];
+    document.getElementById("spPat").value=sp.pat; document.getElementById("spX").value=sp.x; document.getElementById("spY").value=sp.y;
+    [...document.getElementById("spCol").children].forEach(c=>c.classList.toggle("sel",+c.dataset.i===sp.col)); }
+}
+function refreshAll(){
+  sName.value=cur().name; sMusic.value=cur().music;
+  document.getElementById("mCols").value=cur().map.cols; document.getElementById("mRows").value=cur().map.rows;
+  setMode(); drawScenes(); fillExitSelects(); drawGraph(); drawTileBank(); drawSpriteBank();
+  refreshSel(); drawScene(); updateCode();
+}
+
+/* Import inicial silencioso si el proyecto está "fresco" */
+if(!localStorage.getItem(STORE)){ importTileset(true); importSprites(true); }
+else { importTileset(true); importSprites(true); }   /* refresca notas sin pisar (ya en state) */
+note("tsnote", state.tileset.tiles.length+" tiles cargados. Recarga para traer los del editor de tiles.");
+note("spnote", state.spriteSlots.length? state.spriteSlots.length+" sprites cargados." : "Sin sprites: colócalos por patrón o créalos en el editor de sprites.", !state.spriteSlots.length);
+refreshAll();
+</script>
+</body>
+</html>

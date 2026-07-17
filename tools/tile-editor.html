@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MULTIEIGHTIES · EDITOR DE TILES Y MAPAS</title>
+<style>
+  :root{
+    --msx-blue:#1e1ba8; --msx-dark:#0a0940; --msx-panel:#2422c9;
+    --msx-cyan:#65dbef; --msx-white:#fff; --msx-green:#3eb849;
+    --msx-red:#db6559; --msx-yellow:#ded087; --msx-line:#5955e0;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{
+    background:var(--msx-dark); color:var(--msx-cyan);
+    font-family:"Courier New",monospace; font-weight:bold; letter-spacing:.5px;
+    text-transform:uppercase; padding:14px;
+    background-image:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.18) 2px 3px);
+  }
+  h1,h2,h3{ margin:0; color:var(--msx-white); }
+  .frame{ max-width:1240px; margin:0 auto; border:3px solid var(--msx-line);
+    background:var(--msx-blue); box-shadow:0 0 0 3px var(--msx-dark),0 0 24px rgba(101,219,239,.15); }
+  .titlebar{ background:var(--msx-cyan); color:var(--msx-dark); padding:6px 12px;
+    display:flex; justify-content:space-between; align-items:center; font-size:15px; }
+  .titlebar .badge{ color:var(--msx-blue); }
+  .titlebar .tbtn{ text-decoration:none; color:var(--msx-white); background:var(--msx-line);
+    border:2px solid #8f8cff; border-bottom-color:#2a2794; border-right-color:#2a2794;
+    padding:3px 10px; font-size:12px; }
+  .titlebar .tbtn:hover{ background:#6f6cff; }
+
+  .layout{ display:flex; flex-wrap:wrap; gap:14px; padding:14px; }
+  .col{ display:flex; flex-direction:column; gap:14px; }
+  .col.a{ flex:0 0 300px; }
+  .col.b{ flex:1 1 360px; min-width:340px; }
+  .col.c{ flex:1 1 380px; min-width:360px; }
+
+  .panel{ border:2px solid var(--msx-line); background:var(--msx-panel); padding:10px; }
+  .panel > h3{ font-size:12px; color:var(--msx-yellow); border-bottom:1px dashed var(--msx-line);
+    padding-bottom:6px; margin-bottom:10px; display:flex; justify-content:space-between; }
+  .panel > h3 span{ color:var(--msx-cyan); }
+
+  button,.btn{ font-family:inherit; font-weight:bold; text-transform:uppercase; color:var(--msx-white);
+    background:var(--msx-line); border:2px solid #8f8cff; border-bottom-color:#2a2794;
+    border-right-color:#2a2794; padding:6px 9px; cursor:pointer; font-size:11px; letter-spacing:.5px; }
+  button:hover{ background:#6f6cff; }
+  button:active{ border-color:#2a2794; border-bottom-color:#8f8cff; border-right-color:#8f8cff; }
+  button.on{ background:var(--msx-green); border-color:#7be089; color:var(--msx-dark); }
+  button.danger:hover{ background:var(--msx-red); }
+  .row{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .sp{ flex:1 1 auto; }
+  label{ font-size:11px; color:var(--msx-cyan); }
+  input[type=text],input[type=number]{ font-family:inherit; font-weight:bold; text-transform:uppercase;
+    background:var(--msx-dark); color:var(--msx-cyan); border:2px solid var(--msx-line);
+    padding:5px; font-size:13px; width:64px; }
+
+  #tile{ image-rendering:pixelated; display:block; background:#101038;
+    border:2px solid var(--msx-cyan); touch-action:none; cursor:crosshair; }
+
+  .palette{ display:grid; grid-template-columns:repeat(8,1fr); gap:3px; }
+  .swatch{ position:relative; aspect-ratio:1/1; border:2px solid #00000066; cursor:pointer; }
+  .swatch.sel{ border-color:var(--msx-white); box-shadow:0 0 0 2px var(--msx-yellow); }
+  .swatch .idx{ position:absolute; bottom:0; right:1px; font-size:8px; color:#000;
+    text-shadow:0 0 2px #fff,0 0 2px #fff; }
+  .swatch.transparent{ background-image:
+      linear-gradient(45deg,#555 25%,transparent 25%),linear-gradient(-45deg,#555 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#555 75%),linear-gradient(-45deg,transparent 75%,#555 75%);
+    background-size:8px 8px; background-position:0 0,0 4px,4px -4px,-4px 0; background-color:#222; }
+
+  /* Banco de tiles: filas de 8 = grupo de color */
+  #bank{ display:flex; flex-direction:column; gap:4px; max-height:340px; overflow:auto; }
+  .grp{ display:flex; align-items:center; gap:4px; }
+  .grp .ginfo{ display:flex; flex-direction:column; align-items:center; width:34px; font-size:9px; color:var(--msx-cyan); }
+  .grp .cols{ display:flex; gap:2px; }
+  .grp .cchip{ width:12px; height:12px; border:1px solid #000; }
+  .grp .gtiles{ display:flex; gap:3px; }
+  .grp canvas{ image-rendering:pixelated; width:26px; height:26px; border:2px solid var(--msx-dark); cursor:pointer; background:#000; }
+  .grp canvas.sel{ border-color:var(--msx-yellow); }
+  .grp.selgrp .ginfo{ color:var(--msx-yellow); }
+
+  /* Mapa */
+  #mapwrap{ max-width:100%; max-height:360px; overflow:auto; border:2px solid var(--msx-cyan); background:#000; }
+  #map{ image-rendering:pixelated; display:block; touch-action:none; cursor:crosshair; }
+
+  textarea{ width:100%; min-height:200px; resize:vertical; font-family:"Courier New",monospace;
+    font-size:11px; font-weight:bold; background:var(--msx-dark); color:var(--msx-green);
+    border:2px solid var(--msx-line); padding:8px; text-transform:none; }
+  .hint{ font-size:10px; color:#9fb7ff; text-transform:none; letter-spacing:0; }
+  .foot{ padding:8px 14px; font-size:10px; color:#9fb7ff; text-transform:none; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="titlebar">
+    <a class="tbtn" href="index.html" title="Volver al menu">◄ MENU</a>
+    <span>▚ MULTIEIGHTIES · EDITOR DE TILES Y MAPAS</span>
+    <span class="badge">SCREEN 1 · GRAPHIC1</span>
+  </div>
+
+  <div class="layout">
+    <!-- ============ COL A: editor de tile 8x8 + color de grupo ========= -->
+    <div class="col a">
+      <div class="panel">
+        <h3>TILE <span id="tinfo">#0 · G0</span></h3>
+        <canvas id="tile" width="320" height="320"></canvas>
+        <div class="row" style="margin-top:8px">
+          <button id="tPen" class="on">✎ TINTA</button>
+          <button id="tEra">⌫ FONDO</button>
+          <button id="tGrid" class="on">▦</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button id="clr" class="danger">LIMPIAR</button>
+          <button id="inv">INVERT.</button>
+          <button id="flipH">◧</button>
+          <button id="flipV">⬒</button>
+          <button id="shL">←</button>
+          <button id="shR">→</button>
+          <button id="shU">↑</button>
+          <button id="shD">↓</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>COLOR DEL GRUPO <span id="ginfo2">G0</span></h3>
+        <p class="hint" style="margin:0 0 8px">En SCREEN 1 el color va por grupo de 8 tiles (una fila del banco).</p>
+        <label>TINTA (FG)</label>
+        <div class="palette" id="palFg" style="margin:4px 0 10px"></div>
+        <label>FONDO (BG)</label>
+        <div class="palette" id="palBg" style="margin:4px 0 0"></div>
+      </div>
+    </div>
+
+    <!-- ============ COL B: banco de tiles =============================== -->
+    <div class="col b">
+      <div class="panel">
+        <h3>BANCO DE TILES <span id="bankinfo"></span></h3>
+        <p class="hint" style="margin:0 0 8px">Cada FILA = un grupo de color de 8 tiles. Clic para elegir el tile activo (se dibuja y se pinta en el mapa).</p>
+        <div id="bank"></div>
+        <div class="row" style="margin-top:10px">
+          <button id="grpAdd">+ GRUPO</button>
+          <button id="grpDel" class="danger">− GRUPO</button>
+          <span class="sp"></span>
+          <span class="hint" id="tilecount"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ COL C: mapa + exportacion =========================== -->
+    <div class="col c">
+      <div class="panel">
+        <h3>MAPA <span id="mapinfo"></span></h3>
+        <p class="hint" style="margin:0 0 8px">Clic izq: pinta el tile activo · clic der: vacía la celda (tile 0 = vacío, damero). El recuadro amarillo es una pantalla (32×24).</p>
+        <div id="mapwrap"><canvas id="map" width="384" height="288"></canvas></div>
+        <div class="row" style="margin-top:8px">
+          <label>ANCHO</label><input type="number" id="mCols" min="1" max="255" value="32">
+          <label>ALTO</label><input type="number" id="mRows" min="1" max="255" value="24">
+          <button id="mApply">APLICAR</button>
+          <button id="mFill">RELLENAR</button>
+          <button id="mClear" class="danger">VACIAR</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>CODIGO C <span class="hint">— tileset_load() + map_set()</span></h3>
+        <div class="row" style="margin-bottom:6px">
+          <button id="copy">COPIAR</button>
+          <span class="sp"></span>
+          <span class="hint">count = mayor tile usado + 1</span>
+        </div>
+        <textarea id="code" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Guardado en tu navegador (localStorage). Formato compatible con engine/include/msx/tileset.h y tilemap.h.
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===================== Paleta MSX / TMS9918 =========================== */
+const MSX=[null,"#000000","#3eb849","#74d07d","#5955e0","#8076f1","#b95e51","#65dbef",
+  "#db6559","#ff897d","#ccc35e","#ded087","#3aa241","#b766b5","#cccccc","#ffffff"];
+const NAMES=["TRANSP.","NEGRO","VERDE M","VERDE C","AZUL O","AZUL C","ROJO O","CIAN",
+  "ROJO M","ROJO C","AMAR O","AMAR C","VERDE O","MAGENTA","GRIS","BLANCO"];
+const STORE="me_tiles_v1";
+
+/* ===================== Estado ========================================= */
+function blankTile(){ return [0,0,0,0,0,0,0,0]; }        /* 8 bytes */
+function defState(){
+  const groups=[]; for(let g=0;g<32;g++) groups.push({fg:15,bg:1});
+  groups[0]={fg:15,bg:4}; groups[1]={fg:2,bg:12}; groups[2]={fg:9,bg:6};
+  const tiles=[]; for(let i=0;i<32;i++) tiles.push(blankTile());   /* 4 grupos */
+  return { tiles, groups, groupsShown:4, sel:0,
+           map:{ cols:32, rows:24, cells:new Array(32*24).fill(0) },
+           tool:"pen", grid:true };
+}
+let state = load() || defState();
+
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(STORE));
+  if(s&&s.tiles&&s.groups) return s; }catch(e){} return null; }
+
+const grpOf = i => i>>3;
+const bit = (byte,x)=> (byte>>(7-x))&1;
+
+/* ===================== Editor de tile 8x8 ============================= */
+const tile=document.getElementById("tile"), tctx=tile.getContext("2d");
+const TPX=320, TC=TPX/8;
+let painting=false, paintVal=1;
+
+function drawTile(){
+  const i=state.sel, t=state.tiles[i], g=state.groups[grpOf(i)];
+  const fg=MSX[g.fg]||"#f0f", bg=MSX[g.bg]||"#000";
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+    tctx.fillStyle = bit(t[y],x)?fg:bg;
+    tctx.fillRect(x*TC,y*TC,TC,TC);
+  }
+  if(state.grid){
+    tctx.strokeStyle="rgba(101,219,239,.28)"; tctx.lineWidth=1;
+    for(let k=0;k<=8;k++){ const p=Math.round(k*TC)+.5;
+      tctx.beginPath();tctx.moveTo(p,0);tctx.lineTo(p,TPX);tctx.stroke();
+      tctx.beginPath();tctx.moveTo(0,p);tctx.lineTo(TPX,p);tctx.stroke(); }
+  }
+}
+function tileCell(ev){ const r=tile.getBoundingClientRect();
+  const x=Math.floor((ev.clientX-r.left)/r.width*8), y=Math.floor((ev.clientY-r.top)/r.height*8);
+  return (x<0||y<0||x>7||y>7)?null:{x,y}; }
+function setPix(x,y,v){ const t=state.tiles[state.sel], m=(0x80>>x);
+  const cur=(t[y]&m)?1:0; if(cur===v) return;
+  t[y]= v? (t[y]|m) : (t[y]&~m); drawTile(); drawBank(); drawMap(); }
+tile.addEventListener("pointerdown",ev=>{ ev.preventDefault(); tile.setPointerCapture(ev.pointerId);
+  painting=true; paintVal=(ev.button===2||state.tool==="era")?0:1; const c=tileCell(ev); if(c) setPix(c.x,c.y,paintVal); });
+tile.addEventListener("pointermove",ev=>{ if(!painting)return; const c=tileCell(ev); if(c) setPix(c.x,c.y,paintVal); });
+tile.addEventListener("pointerup",()=>{ if(painting){ painting=false; updateCode(); save(); } });
+tile.addEventListener("pointercancel",()=>painting=false);
+tile.addEventListener("contextmenu",ev=>ev.preventDefault());
+
+/* ===================== Banco de tiles ================================= */
+const bank=document.getElementById("bank");
+function tileToCanvas(cv,i,scale){
+  const t=state.tiles[i], g=state.groups[grpOf(i)];
+  cv.width=8*scale; cv.height=8*scale;
+  const c=cv.getContext("2d");
+  c.fillStyle=MSX[g.bg]||"#000"; c.fillRect(0,0,cv.width,cv.height);
+  c.fillStyle=MSX[g.fg]||"#f0f";
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++) if(bit(t[y],x)) c.fillRect(x*scale,y*scale,scale,scale);
+}
+function drawBank(){
+  bank.innerHTML="";
+  for(let g=0; g<state.groupsShown; g++){
+    const row=document.createElement("div");
+    row.className="grp"+(grpOf(state.sel)===g?" selgrp":"");
+    const gr=state.groups[g];
+    row.innerHTML='<div class="ginfo">G'+g+
+      '<div class="cols"><span class="cchip" style="background:'+(MSX[gr.fg]||"#f0f")+'"></span>'+
+      '<span class="cchip" style="background:'+(MSX[gr.bg]||"#000")+'"></span></div></div>';
+    const gt=document.createElement("div"); gt.className="gtiles";
+    for(let k=0;k<8;k++){ const i=g*8+k;
+      const cv=document.createElement("canvas"); tileToCanvas(cv,i,13);
+      if(i===state.sel) cv.className="sel";
+      cv.title="tile #"+i;
+      cv.onclick=()=>{ state.sel=i; refreshSel(); save(); };
+      gt.appendChild(cv);
+    }
+    row.appendChild(gt); bank.appendChild(row);
+  }
+  document.getElementById("bankinfo").textContent=state.groupsShown+" grupos · "+(state.groupsShown*8)+" tiles";
+  document.getElementById("tilecount").textContent="count export = "+exportCount();
+}
+
+/* ===================== Paletas de color de grupo ====================== */
+function buildPalette(el,onPick,withTransparent){
+  el.innerHTML="";
+  for(let i=withTransparent?0:1;i<16;i++){
+    const d=document.createElement("div");
+    d.className="swatch"+(MSX[i]?"":" transparent");
+    if(MSX[i]) d.style.background=MSX[i];
+    d.dataset.i=i; d.title=i+" "+NAMES[i];
+    d.innerHTML='<span class="idx">'+i+'</span>';
+    d.onclick=()=>onPick(i);
+    el.appendChild(d);
+  }
+}
+const palFg=document.getElementById("palFg"), palBg=document.getElementById("palBg");
+buildPalette(palFg,i=>{ state.groups[grpOf(state.sel)].fg=i; onColor(); },false);
+buildPalette(palBg,i=>{ state.groups[grpOf(state.sel)].bg=i; onColor(); },true);
+function markPal(el,idx){ [...el.children].forEach(c=>c.classList.toggle("sel",+c.dataset.i===idx)); }
+function onColor(){ drawTile(); drawBank(); drawMap(); markSelPals(); updateCode(); save(); }
+function markSelPals(){ const g=state.groups[grpOf(state.sel)]; markPal(palFg,g.fg); markPal(palBg,g.bg); }
+
+/* ===================== Mapa =========================================== */
+const map=document.getElementById("map"), mctx=map.getContext("2d");
+let mcell=12, mpainting=false, mval=0;
+function calcCell(){ return Math.max(7, Math.min(14, Math.floor(420/state.map.cols))); }
+function drawMap(){
+  const M=state.map; mcell=calcCell();
+  map.width=M.cols*mcell; map.height=M.rows*mcell;
+  for(let y=0;y<M.rows;y++)for(let x=0;x<M.cols;x++){
+    const i=M.cells[y*M.cols+x]||0, px=x*mcell, py=y*mcell;
+    if(i===0){                                   /* celda vacia: damero transparente */
+      const h=mcell/2;
+      mctx.fillStyle="#0d0d24"; mctx.fillRect(px,py,mcell,mcell);
+      mctx.fillStyle="#191940"; mctx.fillRect(px,py,h,h); mctx.fillRect(px+h,py+h,h,h);
+      continue;
+    }
+    const t=state.tiles[i]||blankTile(), g=state.groups[grpOf(i)], s=mcell/8;
+    mctx.fillStyle=MSX[g.bg]||"#000"; mctx.fillRect(px,py,mcell,mcell);
+    mctx.fillStyle=MSX[g.fg]||"#f0f";
+    for(let ty=0;ty<8;ty++)for(let tx=0;tx<8;tx++) if(bit(t[ty],tx)) mctx.fillRect(px+tx*s,py+ty*s,Math.ceil(s),Math.ceil(s));
+  }
+  /* rejilla tenue */
+  mctx.strokeStyle="rgba(101,219,239,.12)";
+  for(let x=0;x<=M.cols;x++){ const p=Math.round(x*mcell)+.5; mctx.beginPath();mctx.moveTo(p,0);mctx.lineTo(p,map.height);mctx.stroke(); }
+  for(let y=0;y<=M.rows;y++){ const p=Math.round(y*mcell)+.5; mctx.beginPath();mctx.moveTo(0,p);mctx.lineTo(map.width,p);mctx.stroke(); }
+  /* recuadro de una pantalla 32x24 */
+  mctx.strokeStyle="rgba(222,208,135,.8)"; mctx.lineWidth=2;
+  mctx.strokeRect(1,1,Math.min(32,M.cols)*mcell-2,Math.min(24,M.rows)*mcell-2);
+  document.getElementById("mapinfo").textContent=M.cols+" × "+M.rows;
+}
+function mapCell(ev){ const r=map.getBoundingClientRect(), M=state.map;
+  const x=Math.floor((ev.clientX-r.left)/r.width*M.cols), y=Math.floor((ev.clientY-r.top)/r.height*M.rows);
+  return (x<0||y<0||x>=M.cols||y>=M.rows)?null:{x,y}; }
+function paintMap(ev,v){ const c=mapCell(ev); if(!c)return; const M=state.map, idx=c.y*M.cols+c.x;
+  if(M.cells[idx]!==v){ M.cells[idx]=v; drawMap(); } }
+map.addEventListener("pointerdown",ev=>{ ev.preventDefault(); map.setPointerCapture(ev.pointerId);
+  mpainting=true; mval=(ev.button===2)?0:state.sel; paintMap(ev,mval); });
+map.addEventListener("pointermove",ev=>{ if(mpainting) paintMap(ev,mval); });
+map.addEventListener("pointerup",()=>{ if(mpainting){ mpainting=false; updateCode(); save(); } });
+map.addEventListener("pointercancel",()=>mpainting=false);
+map.addEventListener("contextmenu",ev=>ev.preventDefault());
+
+document.getElementById("mApply").onclick=()=>{
+  const cols=Math.max(1,Math.min(255,+document.getElementById("mCols").value||32));
+  const rows=Math.max(1,Math.min(255,+document.getElementById("mRows").value||24));
+  const M=state.map, old=M.cells, oc=M.cols;
+  const nc=new Array(cols*rows).fill(0);
+  for(let y=0;y<Math.min(rows,M.rows);y++)for(let x=0;x<Math.min(cols,oc);x++) nc[y*cols+x]=old[y*oc+x];
+  M.cols=cols; M.rows=rows; M.cells=nc; drawMap(); updateCode(); save();
+};
+document.getElementById("mFill").onclick=()=>{ state.map.cells.fill(state.sel); drawMap(); updateCode(); save(); };
+document.getElementById("mClear").onclick=()=>{ state.map.cells.fill(0); drawMap(); updateCode(); save(); };
+
+/* ===================== Herramientas de tile =========================== */
+function transform(fn){ const t=state.tiles[state.sel];
+  const grid=[]; for(let y=0;y<8;y++)for(let x=0;x<8;x++) grid.push(bit(t[y],x));
+  const out=[0,0,0,0,0,0,0,0];
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){ if(grid[y*8+x]){ const [nx,ny]=fn(x,y); out[ny]|=(0x80>>nx); } }
+  state.tiles[state.sel]=out; drawTile(); drawBank(); drawMap(); updateCode(); save();
+}
+document.getElementById("flipH").onclick=()=>transform((x,y)=>[7-x,y]);
+document.getElementById("flipV").onclick=()=>transform((x,y)=>[x,7-y]);
+document.getElementById("shL").onclick=()=>transform((x,y)=>[(x+7)%8,y]);
+document.getElementById("shR").onclick=()=>transform((x,y)=>[(x+1)%8,y]);
+document.getElementById("shU").onclick=()=>transform((x,y)=>[x,(y+7)%8]);
+document.getElementById("shD").onclick=()=>transform((x,y)=>[x,(y+1)%8]);
+document.getElementById("inv").onclick=()=>{ const t=state.tiles[state.sel];
+  for(let y=0;y<8;y++) t[y]^=0xFF; drawTile(); drawBank(); drawMap(); updateCode(); save(); };
+document.getElementById("clr").onclick=()=>{ state.tiles[state.sel]=blankTile(); drawTile(); drawBank(); drawMap(); updateCode(); save(); };
+
+function setTool(t){ state.tool=t;
+  document.getElementById("tPen").classList.toggle("on",t==="pen");
+  document.getElementById("tEra").classList.toggle("on",t==="era"); save(); }
+document.getElementById("tPen").onclick=()=>setTool("pen");
+document.getElementById("tEra").onclick=()=>setTool("era");
+document.getElementById("tGrid").onclick=()=>{ state.grid=!state.grid;
+  document.getElementById("tGrid").classList.toggle("on",state.grid); drawTile(); save(); };
+
+/* ===================== Grupos +/- ===================================== */
+document.getElementById("grpAdd").onclick=()=>{
+  if(state.groupsShown>=32) return;
+  for(let k=0;k<8;k++) state.tiles.push(blankTile());
+  state.groupsShown++; drawBank(); updateCode(); save();
+};
+document.getElementById("grpDel").onclick=()=>{
+  if(state.groupsShown<=1) return;
+  state.groupsShown--; state.tiles.length=state.groupsShown*8;
+  if(state.sel>=state.tiles.length) state.sel=state.tiles.length-1;
+  /* limpia referencias en el mapa a tiles eliminados */
+  const max=state.tiles.length; state.map.cells=state.map.cells.map(v=>v>=max?0:v);
+  refreshSel(); drawMap(); save();
+};
+
+/* ===================== Exportacion C ================================== */
+const hx=b=>"0x"+(b&0xFF).toString(16).toUpperCase().padStart(2,"0");
+function exportCount(){
+  let maxUsed=0;
+  state.tiles.forEach((t,i)=>{ if(t.some(b=>b)) maxUsed=Math.max(maxUsed,i); });
+  state.map.cells.forEach(v=>{ if(v) maxUsed=Math.max(maxUsed,v); });
+  return maxUsed+1;
+}
+function updateCode(){
+  const count=exportCount(), M=state.map;
+  let s="/* ===== TILESET (generado por multieighties tile-editor) ===== */\n";
+  s+="static const uint8_t PATTERNS["+count+" * 8] = {\n";
+  for(let i=0;i<count;i++){ const t=state.tiles[i]||blankTile();
+    s+="\t"+t.map(hx).join(",")+",  /* #"+i+" (g"+grpOf(i)+") */\n"; }
+  s+="};\n\n";
+  s+="static const uint8_t COLORS[32] = {\n";
+  for(let g=0;g<32;g++){ const c=state.groups[g]||{fg:15,bg:1};
+    s+=(g%8===0?"\t":"")+"VDP_COLOR("+c.fg+","+c.bg+")," + ((g%8===7)?"\n":" "); }
+  s+="};\n\n";
+  s+="static const tileset_t TILES = { "+count+", PATTERNS, COLORS };\n\n";
+  s+="/* ===== MAPA ===== */\n";
+  s+="#define MAP_W "+M.cols+"\n#define MAP_H "+M.rows+"\n";
+  s+="static const uint8_t MAP[MAP_H * MAP_W] = {\n";
+  for(let y=0;y<M.rows;y++){ let line="\t";
+    for(let x=0;x<M.cols;x++) line+=M.cells[y*M.cols+x]+",";
+    s+=line+"\n"; }
+  s+="};\n\n";
+  s+="/* uso:\n *   vdp_set_mode(VDP_GRAPHIC1);\n *   tileset_load(&TILES);\n"+
+     " *   map_set(MAP, MAP_W, MAP_H);\n *   map_draw(camx, camy);\n */\n";
+  document.getElementById("code").value=s;
+}
+document.getElementById("copy").onclick=()=>{
+  const t=document.getElementById("code").value;
+  navigator.clipboard?.writeText(t).then(()=>{
+    const b=document.getElementById("copy"), o=b.textContent;
+    b.textContent="COPIADO ✓"; b.classList.add("on");
+    setTimeout(()=>{ b.textContent=o; b.classList.remove("on"); },900);
+  });
+};
+
+/* ===================== Refresco ======================================= */
+function refreshSel(){
+  document.getElementById("tinfo").textContent="#"+state.sel+" · G"+grpOf(state.sel);
+  document.getElementById("ginfo2").textContent="G"+grpOf(state.sel);
+  drawTile(); drawBank(); markSelPals(); updateCode();
+}
+function refreshAll(){
+  document.getElementById("tPen").classList.toggle("on",state.tool==="pen");
+  document.getElementById("tEra").classList.toggle("on",state.tool==="era");
+  document.getElementById("tGrid").classList.toggle("on",state.grid);
+  document.getElementById("mCols").value=state.map.cols;
+  document.getElementById("mRows").value=state.map.rows;
+  refreshSel(); drawMap();
+}
+
+/* Atajos */
+window.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA") return;
+  const k=e.key.toLowerCase();
+  if(k==="p") setTool("pen"); else if(k==="e") setTool("era");
+  else if(k==="g") document.getElementById("tGrid").click();
+  else if(k==="x") document.getElementById("inv").click();
+});
+
+refreshAll();
+</script>
+</body>
+</html>

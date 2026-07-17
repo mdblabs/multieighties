@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MULTIEIGHTIES · EDITOR DE SPRITES</title>
+<style>
+  /* ---- Estetica MSX --------------------------------------------------- */
+  :root{
+    --msx-blue:   #1e1ba8;   /* azul de fondo tipo MSX-BASIC */
+    --msx-dark:   #0a0940;
+    --msx-panel:  #2422c9;
+    --msx-cyan:   #65dbef;
+    --msx-white:  #ffffff;
+    --msx-green:  #3eb849;
+    --msx-red:    #db6559;
+    --msx-yellow: #ded087;
+    --msx-line:   #5955e0;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; }
+  body{
+    background:var(--msx-dark);
+    color:var(--msx-cyan);
+    font-family:"Courier New",monospace;
+    font-weight:bold;
+    letter-spacing:.5px;
+    text-transform:uppercase;
+    padding:14px;
+    /* scanlines CRT */
+    background-image:repeating-linear-gradient(
+      to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.18) 2px 3px);
+  }
+  h1,h2,h3{ margin:0; color:var(--msx-white); }
+  a{ color:var(--msx-yellow); }
+
+  .frame{
+    max-width:1180px; margin:0 auto;
+    border:3px solid var(--msx-line);
+    background:var(--msx-blue);
+    box-shadow:0 0 0 3px var(--msx-dark), 0 0 24px rgba(101,219,239,.15);
+  }
+  .titlebar{
+    background:var(--msx-cyan); color:var(--msx-dark);
+    padding:6px 12px; display:flex; justify-content:space-between; align-items:center;
+    font-size:15px;
+  }
+  .titlebar .badge{ color:var(--msx-blue); }
+  .titlebar .tbtn{
+    text-decoration:none; color:var(--msx-white); background:var(--msx-line);
+    border:2px solid #8f8cff; border-bottom-color:#2a2794; border-right-color:#2a2794;
+    padding:3px 10px; font-size:12px; letter-spacing:.5px;
+  }
+  .titlebar .tbtn:hover{ background:#6f6cff; }
+  .titlebar .tbtn:active{ border-color:#2a2794; border-bottom-color:#8f8cff; border-right-color:#8f8cff; }
+  .layout{ display:flex; flex-wrap:wrap; gap:14px; padding:14px; }
+  .col{ display:flex; flex-direction:column; gap:14px; }
+  .col.left{ flex:0 0 auto; }
+  .col.mid{ flex:1 1 420px; min-width:360px; }
+  .col.right{ flex:1 1 320px; min-width:300px; }
+
+  .panel{
+    border:2px solid var(--msx-line);
+    background:var(--msx-panel);
+    padding:10px;
+  }
+  .panel > h3{
+    font-size:12px; color:var(--msx-yellow);
+    border-bottom:1px dashed var(--msx-line);
+    padding-bottom:6px; margin-bottom:10px;
+  }
+
+  /* ---- Botones estilo tecla MSX -------------------------------------- */
+  button, .btn{
+    font-family:inherit; font-weight:bold; text-transform:uppercase;
+    color:var(--msx-white); background:var(--msx-line);
+    border:2px solid #8f8cff; border-bottom-color:#2a2794; border-right-color:#2a2794;
+    padding:6px 10px; cursor:pointer; font-size:12px; letter-spacing:.5px;
+  }
+  button:hover{ background:#6f6cff; }
+  button:active{ border-color:#2a2794; border-bottom-color:#8f8cff; border-right-color:#8f8cff; }
+  button.on{ background:var(--msx-green); border-color:#7be089; color:var(--msx-dark); }
+  button.danger:hover{ background:var(--msx-red); }
+  .row{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .sp{ flex:1 1 auto; }
+  label{ font-size:11px; color:var(--msx-cyan); }
+  input[type=text]{
+    font-family:inherit; font-weight:bold; text-transform:uppercase;
+    background:var(--msx-dark); color:var(--msx-cyan);
+    border:2px solid var(--msx-line); padding:6px; font-size:13px; width:100%;
+  }
+
+  /* ---- Lienzo --------------------------------------------------------- */
+  #board{
+    image-rendering:pixelated; display:block;
+    background:#101038; border:2px solid var(--msx-cyan); touch-action:none;
+    cursor:crosshair;
+  }
+  .previews{ display:flex; gap:14px; align-items:flex-end; }
+  .previews figure{ margin:0; text-align:center; }
+  .previews figcaption{ font-size:10px; margin-top:4px; color:var(--msx-cyan); }
+  canvas.prev{ image-rendering:pixelated; border:2px solid var(--msx-line); display:block; }
+
+  /* ---- Paleta --------------------------------------------------------- */
+  .palette{ display:grid; grid-template-columns:repeat(8,1fr); gap:4px; }
+  .swatch{
+    position:relative; aspect-ratio:1/1; border:2px solid #00000066; cursor:pointer;
+  }
+  .swatch.sel{ border-color:var(--msx-white); box-shadow:0 0 0 2px var(--msx-yellow); }
+  .swatch .idx{
+    position:absolute; bottom:1px; right:2px; font-size:9px; color:#000;
+    text-shadow:0 0 2px #fff,0 0 2px #fff;
+  }
+  .swatch.transparent{
+    background-image:
+      linear-gradient(45deg,#555 25%,transparent 25%),
+      linear-gradient(-45deg,#555 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#555 75%),
+      linear-gradient(-45deg,transparent 75%,#555 75%);
+    background-size:10px 10px; background-position:0 0,0 5px,5px -5px,-5px 0;
+    background-color:#222;
+  }
+  .swatchlabel{ font-size:11px; margin-top:8px; color:var(--msx-yellow); min-height:14px; }
+
+  /* ---- Slots ---------------------------------------------------------- */
+  .slots{ display:flex; gap:8px; flex-wrap:wrap; }
+  .slot{
+    border:2px solid var(--msx-line); background:var(--msx-dark);
+    padding:4px; cursor:pointer; text-align:center; width:78px;
+  }
+  .slot.sel{ border-color:var(--msx-yellow); }
+  .slot canvas{ image-rendering:pixelated; display:block; margin:0 auto 3px; background:#000; }
+  .slot .nm{ font-size:9px; color:var(--msx-cyan); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  /* ---- Codigo --------------------------------------------------------- */
+  textarea{
+    width:100%; min-height:180px; resize:vertical;
+    font-family:"Courier New",monospace; font-size:12px; font-weight:bold;
+    background:var(--msx-dark); color:var(--msx-green);
+    border:2px solid var(--msx-line); padding:8px; text-transform:none;
+  }
+  .hint{ font-size:10px; color:#9fb7ff; text-transform:none; letter-spacing:0; }
+  .foot{ padding:8px 14px; font-size:10px; color:#9fb7ff; text-transform:none; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="titlebar">
+    <a class="tbtn" href="index.html" title="Volver al menu">◄ MENU</a>
+    <span>▚ MULTIEIGHTIES · EDITOR DE SPRITES</span>
+    <span class="badge">TMS9918 · MSX1</span>
+  </div>
+
+  <div class="layout">
+    <!-- ================= IZQUIERDA: lienzo + herramientas ============= -->
+    <div class="col mid">
+      <div class="panel">
+        <h3>LIENZO <span id="dim" style="color:var(--msx-cyan)">16 × 16</span></h3>
+        <div class="row" style="margin-bottom:10px">
+          <button id="sz8">8 × 8</button>
+          <button id="sz16" class="on">16 × 16</button>
+          <span class="sp"></span>
+          <button id="tPen" class="on">✎ LAPIZ</button>
+          <button id="tEra">⌫ GOMA</button>
+          <button id="tGrid" class="on">▦ REJILLA</button>
+        </div>
+        <canvas id="board" width="416" height="416"></canvas>
+        <div class="row" style="margin-top:10px">
+          <button id="clr" class="danger">LIMPIAR</button>
+          <button id="inv">INVERTIR</button>
+          <button id="flipH">◧ VOLTEAR H</button>
+          <button id="flipV">⬒ VOLTEAR V</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <label>DESPLAZAR:</label>
+          <button id="shL">←</button>
+          <button id="shR">→</button>
+          <button id="shU">↑</button>
+          <button id="shD">↓</button>
+          <span class="hint">&nbsp;(con envoltura)</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>VISTA PREVIA</h3>
+        <div class="previews">
+          <figure><canvas class="prev" id="pv1"></canvas><figcaption>TAMAÑO REAL</figcaption></figure>
+          <figure><canvas class="prev" id="pv2"></canvas><figcaption>×2 (MAGNIFY)</figcaption></figure>
+          <figure><canvas class="prev" id="pvt"></canvas><figcaption>MOSAICO</figcaption></figure>
+          <div class="sp"></div>
+          <div>
+            <label>FONDO PREVIO</label>
+            <div class="palette" id="bgpal" style="grid-template-columns:repeat(4,20px);margin-top:6px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= DERECHA: paleta + slots + codigo ============== -->
+    <div class="col right">
+      <div class="panel">
+        <h3>COLOR DEL SPRITE <span class="hint">(1 color · hardware)</span></h3>
+        <div class="palette" id="pal"></div>
+        <div class="swatchlabel" id="pallabel"></div>
+      </div>
+
+      <div class="panel">
+        <h3>SPRITES</h3>
+        <div class="row" style="margin-bottom:8px">
+          <label style="flex:0 0 46px">NOMBRE</label>
+          <input type="text" id="name" style="flex:1 1 auto;width:auto" value="SPRITE0">
+        </div>
+        <div class="slots" id="slots"></div>
+        <div class="row" style="margin-top:8px">
+          <button id="add">+ NUEVO</button>
+          <button id="dup">DUPLICAR</button>
+          <button id="del" class="danger">BORRAR</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>CODIGO C <span class="hint">— engine: vdp_sprite_pattern8/16()</span></h3>
+        <div class="row" style="margin-bottom:6px">
+          <button id="copy1">COPIAR ESTE</button>
+          <button id="copyAll">COPIAR TODOS</button>
+          <span class="sp"></span>
+          <button id="imp">◄ IMPORTAR</button>
+        </div>
+        <textarea id="code" spellcheck="false"></textarea>
+        <p class="hint">Importar: pega un array C o bytes hex (8 → 8×8, 32 → 16×16) y pulsa IMPORTAR.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Datos guardados en tu navegador (localStorage). Todo funciona en local, sin conexion. ·
+    Formato 8×8: 8 bytes (bit7 = izquierda). 16×16: 32 bytes, filas [izq,der].
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ====================================================================== */
+/* Paleta MSX / TMS9918 (indice 0 = transparente)                         */
+/* ====================================================================== */
+const MSX = [
+  null,      "#000000","#3eb849","#74d07d","#5955e0","#8076f1","#b95e51","#65dbef",
+  "#db6559","#ff897d","#ccc35e","#ded087","#3aa241","#b766b5","#cccccc","#ffffff"
+];
+const NAMES = ["TRANSPARENTE","NEGRO","VERDE MED.","VERDE CL.","AZUL OSC.","AZUL CL.",
+  "ROJO OSC.","CIAN","ROJO MED.","ROJO CL.","AMAR. OSC.","AMAR. CL.","VERDE OSC.",
+  "MAGENTA","GRIS","BLANCO"];
+const OFF = "#101038";       /* pixel apagado en el lienzo de edicion */
+const STORE = "me_sprites_v1";
+
+/* ====================================================================== */
+/* Estado                                                                 */
+/* ====================================================================== */
+function blankSlot(name){
+  return { name: name||"SPRITE0", N:16, ink:15, bg:1, px:new Array(16*16).fill(0) };
+}
+let state = load() || { slots:[blankSlot("SPRITE0")], cur:0 };
+let tool = "pen";        /* pen | era */
+let showGrid = true;
+let painting = false, paintVal = 1;
+
+const cur = () => state.slots[state.cur];
+
+/* ====================================================================== */
+/* Persistencia                                                           */
+/* ====================================================================== */
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if(s && s.slots && s.slots.length) return s;
+  }catch(e){}
+  return null;
+}
+
+/* ====================================================================== */
+/* Lienzo principal                                                       */
+/* ====================================================================== */
+const board = document.getElementById("board");
+const bctx = board.getContext("2d");
+const BOARD_PX = 416;
+
+function cell(){ return BOARD_PX / cur().N; }
+
+function drawBoard(){
+  const s = cur(), N = s.N, c = cell();
+  const ink = MSX[s.ink] || "#ff00ff";
+  bctx.clearRect(0,0,BOARD_PX,BOARD_PX);
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+    bctx.fillStyle = s.px[y*N+x] ? ink : OFF;
+    bctx.fillRect(x*c, y*c, c, c);
+  }
+  if(showGrid){
+    bctx.strokeStyle = "rgba(101,219,239,.28)";
+    bctx.lineWidth = 1;
+    for(let i=0;i<=N;i++){
+      const p = Math.round(i*c)+.5;
+      bctx.beginPath(); bctx.moveTo(p,0); bctx.lineTo(p,BOARD_PX); bctx.stroke();
+      bctx.beginPath(); bctx.moveTo(0,p); bctx.lineTo(BOARD_PX,p); bctx.stroke();
+    }
+    /* linea gruesa a mitad para 16x16 (guia de cuadrantes) */
+    if(N===16){
+      bctx.strokeStyle = "rgba(222,208,135,.5)";
+      const m = Math.round(N/2*c)+.5;
+      bctx.beginPath(); bctx.moveTo(m,0); bctx.lineTo(m,BOARD_PX); bctx.stroke();
+      bctx.beginPath(); bctx.moveTo(0,m); bctx.lineTo(BOARD_PX,m); bctx.stroke();
+    }
+  }
+}
+
+function eventCell(ev){
+  const r = board.getBoundingClientRect();
+  const N = cur().N;
+  const x = Math.floor((ev.clientX - r.left) / r.width  * N);
+  const y = Math.floor((ev.clientY - r.top ) / r.height * N);
+  if(x<0||y<0||x>=N||y>=N) return null;
+  return {x,y};
+}
+function applyAt(ev, val){
+  const p = eventCell(ev); if(!p) return;
+  const s = cur(), i = p.y*s.N + p.x;
+  if(s.px[i] !== val){ s.px[i] = val; drawBoard(); drawPreviews(); }
+}
+
+board.addEventListener("pointerdown", ev=>{
+  ev.preventDefault();
+  board.setPointerCapture(ev.pointerId);
+  painting = true;
+  /* boton derecho o goma => borrar; lapiz => pintar */
+  paintVal = (ev.button===2 || tool==="era") ? 0 : 1;
+  applyAt(ev, paintVal);
+});
+board.addEventListener("pointermove", ev=>{ if(painting) applyAt(ev, paintVal); });
+board.addEventListener("pointerup",   ()=>{ if(painting){ painting=false; touch(); } });
+board.addEventListener("pointercancel",()=>{ painting=false; });
+board.addEventListener("contextmenu", ev=>ev.preventDefault());
+
+/* ====================================================================== */
+/* Previews                                                               */
+/* ====================================================================== */
+const pv1 = document.getElementById("pv1"), pv2 = document.getElementById("pv2"),
+      pvt = document.getElementById("pvt");
+function drawSpriteTo(canvas, scale, tiles){
+  const s = cur(), N = s.N;
+  tiles = tiles||1;
+  canvas.width  = N*scale*tiles;
+  canvas.height = N*scale*tiles;
+  const g = canvas.getContext("2d");
+  g.fillStyle = MSX[s.bg] || "#000"; g.fillRect(0,0,canvas.width,canvas.height);
+  g.fillStyle = MSX[s.ink] || "#ff00ff";
+  for(let t=0;t<tiles*tiles;t++){
+    const ox = (t%tiles)*N*scale, oy = ((t/tiles)|0)*N*scale;
+    for(let y=0;y<N;y++) for(let x=0;x<N;x++)
+      if(s.px[y*N+x]) g.fillRect(ox+x*scale, oy+y*scale, scale, scale);
+  }
+}
+function drawPreviews(){
+  const N = cur().N;
+  drawSpriteTo(pv1, N===8?7:4, 1);
+  drawSpriteTo(pv2, N===8?14:8, 1);   /* magnify x2 */
+  drawSpriteTo(pvt, N===8?7:4, 2);    /* mosaico 2x2 */
+}
+
+/* ====================================================================== */
+/* Paletas                                                                */
+/* ====================================================================== */
+function buildPalette(el, onPick, includeTransparent){
+  el.innerHTML = "";
+  for(let i = includeTransparent?0:1; i<16; i++){
+    const d = document.createElement("div");
+    d.className = "swatch" + (MSX[i]?"":" transparent");
+    if(MSX[i]) d.style.background = MSX[i];
+    d.dataset.i = i;
+    d.innerHTML = '<span class="idx">'+i+'</span>';
+    d.title = i+" · "+NAMES[i];
+    d.onclick = ()=>onPick(i);
+    el.appendChild(d);
+  }
+}
+function markSel(el, idx){
+  [...el.children].forEach(c=>c.classList.toggle("sel", +c.dataset.i===idx));
+}
+const pal = document.getElementById("pal"), bgpal = document.getElementById("bgpal");
+buildPalette(pal, i=>{ cur().ink=i; touch(); }, false);
+buildPalette(bgpal, i=>{ cur().bg=i; touch(); }, true);
+
+/* ====================================================================== */
+/* Slots                                                                  */
+/* ====================================================================== */
+const slotsEl = document.getElementById("slots");
+function drawSlots(){
+  slotsEl.innerHTML = "";
+  state.slots.forEach((s,idx)=>{
+    const wrap = document.createElement("div");
+    wrap.className = "slot" + (idx===state.cur?" sel":"");
+    const cv = document.createElement("canvas");
+    const sc = 3, N = s.N; cv.width=N*sc; cv.height=N*sc; cv.style.width="48px"; cv.style.height="48px";
+    const g = cv.getContext("2d");
+    g.fillStyle = MSX[s.bg]||"#000"; g.fillRect(0,0,cv.width,cv.height);
+    g.fillStyle = MSX[s.ink]||"#ff00ff";
+    for(let y=0;y<N;y++) for(let x=0;x<N;x++) if(s.px[y*N+x]) g.fillRect(x*sc,y*sc,sc,sc);
+    const nm = document.createElement("div"); nm.className="nm"; nm.textContent = s.name;
+    wrap.appendChild(cv); wrap.appendChild(nm);
+    wrap.onclick = ()=>{ state.cur=idx; refresh(); save(); };
+    slotsEl.appendChild(wrap);
+  });
+}
+
+/* ====================================================================== */
+/* Codigo C                                                               */
+/* ====================================================================== */
+const codeEl = document.getElementById("code");
+function ident(name){
+  let id = (name||"SPRITE").toUpperCase().replace(/[^A-Z0-9_]/g,"_");
+  if(/^[0-9]/.test(id)) id = "_"+id;
+  return id;
+}
+function rowsToBytes(s){
+  const N = s.N, out = [];
+  for(let y=0;y<N;y++){
+    let lo=0, hi=0;
+    for(let x=0;x<8;x++)  if(s.px[y*N+x])      lo |= (0x80>>x);
+    if(N===16){ for(let x=0;x<8;x++) if(s.px[y*N+8+x]) hi |= (0x80>>x); out.push(lo,hi); }
+    else out.push(lo);
+  }
+  return out;
+}
+const hx = b => "0x"+b.toString(16).toUpperCase().padStart(2,"0");
+function spriteToC(s){
+  const id = ident(s.name), N = s.N, bytes = rowsToBytes(s), len = bytes.length;
+  let body = "";
+  if(N===16){
+    for(let r=0;r<16;r++){
+      const l=bytes[r*2], h=bytes[r*2+1];
+      body += (r%4===0?"\t":"") + hx(l)+","+hx(h)+"," + ((r%4===3)?"\n":" ");
+    }
+  }else{
+    for(let r=0;r<8;r++) body += (r%4===0?"\t":"") + hx(bytes[r])+"," + ((r%4===3)?"\n":" ");
+  }
+  return "/* "+id+"  "+N+"x"+N+", color "+s.ink+" ("+NAMES[s.ink]+") */\n"+
+         "static const uint8_t "+id+"["+len+"] = {\n"+body+"};\n";
+}
+function updateCode(){ codeEl.value = spriteToC(cur()); }
+
+document.getElementById("copy1").onclick   = ()=>copy(spriteToC(cur()));
+document.getElementById("copyAll").onclick = ()=>copy(state.slots.map(spriteToC).join("\n"));
+function copy(text){
+  codeEl.value = text;
+  navigator.clipboard?.writeText(text).then(
+    ()=>flash("copy1","COPIADO ✓"),
+    ()=>{ codeEl.select(); document.execCommand&&document.execCommand("copy"); }
+  );
+}
+function flash(id,msg){
+  const b=document.getElementById(id), t=b.textContent;
+  b.textContent=msg; b.classList.add("on");
+  setTimeout(()=>{ b.textContent=t; b.classList.remove("on"); },900);
+}
+
+/* Importar desde texto pegado (array C o bytes hex) */
+document.getElementById("imp").onclick = ()=>{
+  const txt = codeEl.value;
+  const bytes = (txt.match(/0x[0-9a-fA-F]{1,2}|\b\d{1,3}\b/g)||[])
+      .map(t=>t.startsWith("0x")||t.startsWith("0X")?parseInt(t,16):parseInt(t,10))
+      .filter(n=>!isNaN(n)&&n>=0&&n<=255);
+  let use;
+  if(bytes.length>=32) use=32; else if(bytes.length>=8) use=8;
+  else { alert("No encuentro 8 o 32 bytes en el texto."); return; }
+  const N = use===32?16:8, s = cur();
+  s.N = N; s.px = new Array(N*N).fill(0);
+  const b = bytes.slice(0,use);
+  for(let y=0;y<N;y++){
+    if(N===16){
+      const lo=b[y*2], hi=b[y*2+1];
+      for(let x=0;x<8;x++){ if(lo&(0x80>>x)) s.px[y*16+x]=1; if(hi&(0x80>>x)) s.px[y*16+8+x]=1; }
+    }else{
+      const lo=b[y]; for(let x=0;x<8;x++) if(lo&(0x80>>x)) s.px[y*8+x]=1;
+    }
+  }
+  const m = txt.match(/uint8_t\s+([A-Za-z_][A-Za-z0-9_]*)/);
+  if(m) s.name = m[1];
+  refresh(); touch(); flash("imp","OK ✓");
+};
+
+/* ====================================================================== */
+/* Transformaciones                                                       */
+/* ====================================================================== */
+function transform(fn){
+  const s=cur(), N=s.N, src=s.px.slice();
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){ const [nx,ny]=fn(x,y,N); s.px[ny*N+nx]=src[y*N+x]; }
+  touch();
+}
+document.getElementById("flipH").onclick=()=>transform((x,y,N)=>[N-1-x,y]);
+document.getElementById("flipV").onclick=()=>transform((x,y,N)=>[x,N-1-y]);
+document.getElementById("shL").onclick =()=>transform((x,y,N)=>[(x-1+N)%N,y]);
+document.getElementById("shR").onclick =()=>transform((x,y,N)=>[(x+1)%N,y]);
+document.getElementById("shU").onclick =()=>transform((x,y,N)=>[x,(y-1+N)%N]);
+document.getElementById("shD").onclick =()=>transform((x,y,N)=>[x,(y+1)%N]);
+document.getElementById("inv").onclick =()=>{ const s=cur(); s.px=s.px.map(v=>v?0:1); touch(); };
+document.getElementById("clr").onclick =()=>{ const s=cur(); s.px=s.px.fill(0); touch(); };
+
+/* ====================================================================== */
+/* Tamano y herramientas                                                  */
+/* ====================================================================== */
+function setSize(N){
+  const s=cur(); if(s.N===N) return;
+  const old=s.px, oN=s.N, np=new Array(N*N).fill(0);
+  const cpy=Math.min(N,oN);
+  for(let y=0;y<cpy;y++)for(let x=0;x<cpy;x++) np[y*N+x]=old[y*oN+x];
+  s.N=N; s.px=np; refresh(); touch();
+}
+document.getElementById("sz8").onclick =()=>setSize(8);
+document.getElementById("sz16").onclick=()=>setSize(16);
+function setTool(t){
+  tool=t;
+  document.getElementById("tPen").classList.toggle("on",t==="pen");
+  document.getElementById("tEra").classList.toggle("on",t==="era");
+}
+document.getElementById("tPen").onclick=()=>setTool("pen");
+document.getElementById("tEra").onclick=()=>setTool("era");
+document.getElementById("tGrid").onclick=()=>{ showGrid=!showGrid;
+  document.getElementById("tGrid").classList.toggle("on",showGrid); drawBoard(); };
+
+/* ====================================================================== */
+/* Slots CRUD + nombre                                                    */
+/* ====================================================================== */
+const nameEl = document.getElementById("name");
+nameEl.addEventListener("input", ()=>{ cur().name = nameEl.value; drawSlots(); updateCode(); save(); });
+document.getElementById("add").onclick=()=>{
+  state.slots.push(blankSlot("SPRITE"+state.slots.length)); state.cur=state.slots.length-1; refresh(); save();
+};
+document.getElementById("dup").onclick=()=>{
+  const s=cur(); state.slots.push({name:s.name+"_2",N:s.N,ink:s.ink,bg:s.bg,px:s.px.slice()});
+  state.cur=state.slots.length-1; refresh(); save();
+};
+document.getElementById("del").onclick=()=>{
+  if(state.slots.length<=1){ cur().px.fill(0); touch(); return; }
+  state.slots.splice(state.cur,1); state.cur=Math.max(0,state.cur-1); refresh(); save();
+};
+
+/* ====================================================================== */
+/* Refresco global                                                        */
+/* ====================================================================== */
+function touch(){ drawBoard(); drawPreviews(); drawSlots(); updateCode(); markSel(pal,cur().ink); markSel(bgpal,cur().bg); save(); }
+function refresh(){
+  const s=cur();
+  document.getElementById("dim").textContent = s.N+" × "+s.N;
+  document.getElementById("sz8").classList.toggle("on",s.N===8);
+  document.getElementById("sz16").classList.toggle("on",s.N===16);
+  nameEl.value = s.name;
+  document.getElementById("pallabel").textContent = "› "+s.ink+" · "+NAMES[s.ink];
+  markSel(pal,s.ink); markSel(bgpal,s.bg);
+  drawBoard(); drawPreviews(); drawSlots(); updateCode();
+}
+pal.addEventListener("click", ()=>document.getElementById("pallabel").textContent="› "+cur().ink+" · "+NAMES[cur().ink]);
+
+/* Atajos de teclado */
+window.addEventListener("keydown", e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA") return;
+  const k=e.key.toLowerCase();
+  if(k==="p") setTool("pen");
+  else if(k==="e") setTool("era");
+  else if(k==="g") document.getElementById("tGrid").click();
+  else if(k==="x") document.getElementById("inv").click();
+  else if(k==="arrowleft")  { document.getElementById("shL").click(); e.preventDefault(); }
+  else if(k==="arrowright") { document.getElementById("shR").click(); e.preventDefault(); }
+  else if(k==="arrowup")    { document.getElementById("shU").click(); e.preventDefault(); }
+  else if(k==="arrowdown")  { document.getElementById("shD").click(); e.preventDefault(); }
+});
+
+refresh();
+</script>
+</body>
+</html>

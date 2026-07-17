@@ -60,7 +60,7 @@ MSX_LDFLAGS := -mz80 --no-std-crt0 \
 MSX_CRT0_SRC := $(ENGINE)/src/msx/crt0_msx.s
 
 MSX_CRT0_REL := $(BUILD)/crt0_msx.rel
-MSX_RELS     := $(BUILD)/engine_msx.rel $(BUILD)/vdp.rel $(BUILD)/psg.rel $(BUILD)/tilemap.rel $(BUILD)/road.rel $(BUILD)/main.rel
+MSX_RELS     := $(BUILD)/engine_msx.rel $(BUILD)/vdp.rel $(BUILD)/psg.rel $(BUILD)/music.rel $(BUILD)/input.rel $(BUILD)/tilemap.rel $(BUILD)/tileset.rel $(BUILD)/scene.rel $(BUILD)/road.rel $(BUILD)/main.rel
 MSX_IHX      := $(BUILD)/$(GAME).ihx
 MSX_FULLBIN  := $(BUILD)/$(GAME).full.bin
 MSX_ROM      := $(BUILD)/$(GAME).rom
@@ -85,7 +85,19 @@ $(BUILD)/vdp.rel: $(ENGINE)/src/msx/vdp.c | $(BUILD)
 $(BUILD)/psg.rel: $(ENGINE)/src/msx/psg.c | $(BUILD)
 	$(SDCC) -c $(MSX_CFLAGS) $< -o $@
 
+$(BUILD)/music.rel: $(ENGINE)/src/msx/music.c | $(BUILD)
+	$(SDCC) -c $(MSX_CFLAGS) $< -o $@
+
+$(BUILD)/input.rel: $(ENGINE)/src/msx/input.c | $(BUILD)
+	$(SDCC) -c $(MSX_CFLAGS) $< -o $@
+
 $(BUILD)/tilemap.rel: $(ENGINE)/src/msx/tilemap.c | $(BUILD)
+	$(SDCC) -c $(MSX_CFLAGS) $< -o $@
+
+$(BUILD)/tileset.rel: $(ENGINE)/src/msx/tileset.c | $(BUILD)
+	$(SDCC) -c $(MSX_CFLAGS) $< -o $@
+
+$(BUILD)/scene.rel: $(ENGINE)/src/msx/scene.c | $(BUILD)
 	$(SDCC) -c $(MSX_CFLAGS) $< -o $@
 
 $(BUILD)/road.rel: $(ENGINE)/src/msx/road.c | $(BUILD)
@@ -116,3 +128,15 @@ $(BUILD):
 
 clean:
 	rm -rf build
+
+# ============================================================================
+# Herramientas web (editor de sprites, etc.) — se sirven en local
+# ============================================================================
+# Puramente web y sin dependencias: puedes abrir tools/index.html directamente
+# en el navegador, o levantar un servidor local con este target.
+TOOLS_PORT ?= 8080
+.PHONY: tools
+tools:
+	@echo "  Herramientas en  http://localhost:$(TOOLS_PORT)/"
+	@echo "  (Ctrl-C para parar)"
+	@cd tools && python3 -m http.server $(TOOLS_PORT)

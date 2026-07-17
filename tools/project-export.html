@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MULTIEIGHTIES · EXPORTAR PROYECTO</title>
+<style>
+  :root{
+    --msx-blue:#1e1ba8; --msx-dark:#0a0940; --msx-panel:#2422c9;
+    --msx-cyan:#65dbef; --msx-white:#fff; --msx-green:#3eb849;
+    --msx-red:#db6559; --msx-yellow:#ded087; --msx-line:#5955e0;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{ background:var(--msx-dark); color:var(--msx-cyan);
+    font-family:"Courier New",monospace; font-weight:bold; letter-spacing:.5px;
+    text-transform:uppercase; padding:14px;
+    background-image:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.18) 2px 3px); }
+  h1,h2,h3{ margin:0; color:var(--msx-white); }
+  .frame{ max-width:1080px; margin:0 auto; border:3px solid var(--msx-line);
+    background:var(--msx-blue); box-shadow:0 0 0 3px var(--msx-dark),0 0 24px rgba(101,219,239,.15); }
+  .titlebar{ background:var(--msx-cyan); color:var(--msx-dark); padding:6px 12px;
+    display:flex; justify-content:space-between; align-items:center; font-size:15px; }
+  .titlebar .badge{ color:var(--msx-blue); }
+  .titlebar .tbtn{ text-decoration:none; color:var(--msx-white); background:var(--msx-line);
+    border:2px solid #8f8cff; border-bottom-color:#2a2794; border-right-color:#2a2794; padding:3px 10px; font-size:12px; }
+  .titlebar .tbtn:hover{ background:#6f6cff; }
+
+  .body{ padding:14px; display:flex; flex-direction:column; gap:14px; }
+  .panel{ border:2px solid var(--msx-line); background:var(--msx-panel); padding:12px; }
+  .panel > h3{ font-size:12px; color:var(--msx-yellow); border-bottom:1px dashed var(--msx-line);
+    padding-bottom:6px; margin-bottom:10px; }
+
+  button{ font-family:inherit; font-weight:bold; text-transform:uppercase; color:var(--msx-white);
+    background:var(--msx-line); border:2px solid #8f8cff; border-bottom-color:#2a2794;
+    border-right-color:#2a2794; padding:8px 14px; cursor:pointer; font-size:12px; letter-spacing:.5px; }
+  button:hover{ background:#6f6cff; }
+  button.on{ background:var(--msx-green); border-color:#7be089; color:var(--msx-dark); }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .sp{ flex:1 1 auto; }
+
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .card{ border:2px solid var(--msx-line); background:var(--msx-dark); padding:10px; text-align:center; }
+  .card .big{ font-size:26px; color:var(--msx-green); }
+  .card .lbl{ font-size:10px; color:var(--msx-cyan); margin-top:4px; }
+  .card.empty .big{ color:#5a5a90; }
+  .card .src{ font-size:9px; color:#7d78d0; margin-top:2px; text-transform:none; letter-spacing:0; }
+
+  .warns{ list-style:none; padding:0; margin:8px 0 0; }
+  .warns li{ font-size:11px; color:var(--msx-yellow); text-transform:none; letter-spacing:0; margin:3px 0; }
+  .warns li::before{ content:"⚠ "; }
+  .ok{ color:var(--msx-green); font-size:11px; text-transform:none; letter-spacing:0; }
+
+  textarea{ width:100%; min-height:340px; resize:vertical; font-family:"Courier New",monospace;
+    font-size:11px; font-weight:bold; background:var(--msx-dark); color:var(--msx-green);
+    border:2px solid var(--msx-line); padding:8px; text-transform:none; }
+  .hint{ font-size:10px; color:#9fb7ff; text-transform:none; letter-spacing:0; }
+  code{ background:var(--msx-dark); padding:0 4px; color:var(--msx-yellow); }
+  .foot{ padding:8px 14px; font-size:10px; color:#9fb7ff; text-transform:none; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="titlebar">
+    <a class="tbtn" href="index.html" title="Volver al menu">◄ MENU</a>
+    <span>▚ MULTIEIGHTIES · EXPORTAR PROYECTO</span>
+    <span class="badge">assets.h</span>
+  </div>
+
+  <div class="body">
+    <div class="panel">
+      <h3>PROYECTO — RECURSOS ENCONTRADOS</h3>
+      <div class="grid" id="cards"></div>
+      <div id="warns"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="reload">🔄 RELEER HERRAMIENTAS</button>
+        <span class="sp"></span>
+        <span class="hint">Lee el localStorage de las 4 herramientas (compártelo abriendo el toolkit con «make tools»).</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>SALIDA — assets.h</h3>
+      <div class="row" style="margin-bottom:8px">
+        <button id="copy">COPIAR</button>
+        <button id="download">⭳ DESCARGAR assets.h</button>
+        <span class="sp"></span>
+        <span class="hint">Incluye este archivo en UN solo .c (tu main.c).</span>
+      </div>
+      <textarea id="code" spellcheck="false"></textarea>
+    </div>
+
+    <div class="panel">
+      <h3>CÓMO USARLO</h3>
+      <p class="hint" id="usage"></p>
+    </div>
+  </div>
+
+  <div class="foot">
+    Genera un único header con sprites + tileset + escenas + música ya cableados entre sí, compatible con el engine.
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===================== Utilidades ==================================== */
+function readLS(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+const hx=b=>"0x"+(b&0xFF).toString(16).toUpperCase().padStart(2,"0");
+function identBase(name,fb){ let id=(name||fb||"X").toUpperCase().replace(/[^A-Z0-9_]/g,"_"); if(/^[0-9]/.test(id)) id="_"+id; return id; }
+const grpOf=i=>i>>3;
+
+/* Registro global de identificadores para evitar colisiones en todo el .h */
+let used;
+function uniq(name,fb){ let id=identBase(name,fb); if(used[id]){ let k=2; while(used[id+"_"+k]) k++; id=id+"_"+k; } used[id]=1; return id; }
+
+/* Empaqueta un sprite (px 0/1, NxN) al formato del VDP. */
+function packSprite(slot){
+  const N=slot.N, px=slot.px, out=[];
+  for(let y=0;y<N;y++){
+    if(N===16){ let L=0,R=0; for(let x=0;x<8;x++){ if(px[y*16+x]) L|=(0x80>>x); if(px[y*16+8+x]) R|=(0x80>>x); } out.push(L,R); }
+    else { let b=0; for(let x=0;x<8;x++) if(px[y*8+x]) b|=(0x80>>x); out.push(b); }
+  }
+  return out;
+}
+
+/* ===================== Generación =================================== */
+let lastCode="";
+function generate(){
+  used={};
+  const scenesLS=readLS("me_scenes_v1"), spritesLS=readLS("me_sprites_v1"),
+        tilesLS=readLS("me_tiles_v1"), musicLS=readLS("me_music_v1");
+
+  /* Fuentes (prefiere los snapshots que usó el editor de escenarios) */
+  const spriteSlots = (scenesLS&&scenesLS.spriteSlots&&scenesLS.spriteSlots.length) ? scenesLS.spriteSlots
+                    : (spritesLS&&spritesLS.slots) ? spritesLS.slots : [];
+  const spriteSrc = (scenesLS&&scenesLS.spriteSlots&&scenesLS.spriteSlots.length) ? "editor de escenarios"
+                    : (spritesLS&&spritesLS.slots&&spritesLS.slots.length) ? "editor de sprites" : "—";
+  const tileset = (scenesLS&&scenesLS.tileset&&scenesLS.tileset.tiles) ? scenesLS.tileset
+                : (tilesLS&&tilesLS.tiles) ? {tiles:tilesLS.tiles,groups:tilesLS.groups} : null;
+  const tileSrc = (scenesLS&&scenesLS.tileset&&scenesLS.tileset.tiles) ? "editor de escenarios"
+                : (tilesLS&&tilesLS.tiles) ? "editor de tiles" : "—";
+  const scenes = (scenesLS&&scenesLS.scenes) ? scenesLS.scenes : [];
+  const songs  = (musicLS&&musicLS.songs) ? musicLS.songs : [];
+
+  const warns=[];
+  const has = { sprites:spriteSlots.length, tiles:tileset?tileset.tiles.length:0, scenes:scenes.length, songs:songs.length };
+
+  /* --- Asignación de números de patrón a los sprites --- */
+  const spat=[], sprId=[]; let next=0, anySize=null, mixed=false;
+  spriteSlots.forEach((sl,i)=>{ const N=sl.N||16;
+    if(anySize===null) anySize=N; else if(anySize!==N) mixed=true;
+    if(N===16){ if(next%4) next+=4-(next%4); spat[i]=next; next+=4; } else { spat[i]=next; next+=1; }
+    sprId[i]=uniq(sl.name,"SPR"+i);
+  });
+  if(mixed) warns.push("Los sprites mezclan tamaños 8x8 y 16x16; el VDP solo usa un tamaño a la vez. Unifícalos.");
+
+  /* --- Identificadores de escenas y canciones (globalmente únicos) --- */
+  const scnId={}; scenes.forEach(s=> scnId[s.id]=uniq(s.name,"SCENE"));
+  const songId=songs.map((s,i)=> uniq(s.name,"SONG"+i));
+
+  /* ===================== Emisión ===================================== */
+  let s="";
+  s+="/* ============================================================\n";
+  s+=" * assets.h — proyecto multieighties (generado)\n";
+  s+=" * Sprites + tileset + escenas + música, ya cableados entre sí.\n";
+  s+=" * INCLUIR EN UN SOLO .c (las escenas tienen enlace externo).\n";
+  s+=" * ============================================================ */\n";
+  s+="#ifndef MULTIEIGHTIES_ASSETS_H\n#define MULTIEIGHTIES_ASSETS_H\n\n";
+  s+="#include <stdint.h>\n#include \"msx/vdp.h\"\n";
+  if(has.tiles||has.scenes) s+="#include \"msx/tileset.h\"\n#include \"msx/tilemap.h\"\n";
+  if(has.scenes) s+="#include \"msx/scene.h\"\n";
+  if(has.songs)  s+="#include \"msx/psg.h\"\n#include \"msx/music.h\"\n";
+  s+="\n";
+
+  /* ---------- SPRITES ---------- */
+  if(has.sprites){
+    s+="/* ===== SPRITES (patrones + carga) ===== */\n";
+    spriteSlots.forEach((sl,i)=>{ const bytes=packSprite(sl);
+      s+="static const uint8_t "+sprId[i]+"["+bytes.length+"] = { "+bytes.map(hx).join(",")+" };\n";
+      s+="#define PAT_"+sprId[i]+" "+spat[i]+"   /* nº de patrón */\n";
+    });
+    s+="\nstatic void assets_load_sprites(void)\n{\n";
+    spriteSlots.forEach((sl,i)=>{ const fn=(sl.N===8)?"vdp_sprite_pattern8":"vdp_sprite_pattern16";
+      s+="\t"+fn+"("+spat[i]+", "+sprId[i]+");\n"; });
+    s+="}\n\n";
+  }
+
+  /* ---------- TILESET ---------- */
+  if(tileset){
+    let count=1;
+    tileset.tiles.forEach((t,i)=>{ if(t.some(b=>b)) count=Math.max(count,i+1); });
+    scenes.forEach(sc=> sc.map.cells.forEach(v=>{ if(v) count=Math.max(count,v+1); }));
+    s+="/* ===== TILESET ===== */\n";
+    s+="static const uint8_t TILE_PATTERNS["+count+" * 8] = {\n";
+    for(let i=0;i<count;i++){ const t=tileset.tiles[i]||[0,0,0,0,0,0,0,0];
+      s+="\t"+t.map(hx).join(",")+",  /* #"+i+" */\n"; }
+    s+="};\n";
+    s+="static const uint8_t TILE_COLORS[32] = {\n";
+    for(let g=0;g<32;g++){ const c=(tileset.groups&&tileset.groups[g])||{fg:15,bg:1};
+      s+=(g%8===0?"\t":"")+"VDP_COLOR("+c.fg+","+c.bg+"),"+((g%8===7)?"\n":" "); }
+    s+="};\n";
+    s+="static const tileset_t TILESET = { "+count+", TILE_PATTERNS, TILE_COLORS };\n\n";
+  } else if(has.scenes) warns.push("Hay escenas pero no tileset; los mapas no tendrán gráficos.");
+
+  /* ---------- ESCENAS ---------- */
+  if(has.scenes){
+    const idIndex=id=>scenes.findIndex(x=>x.id===id);
+    s+="/* ===== ESCENAS (mapas + objetos) ===== */\n";
+    scenes.forEach(sc=>{ const id=scnId[sc.id], M=sc.map;
+      s+="static const uint8_t MAP_"+id+"["+M.rows+" * "+M.cols+"] = {\n";
+      for(let y=0;y<M.rows;y++){ s+="\t"; for(let x=0;x<M.cols;x++) s+=(M.cells[y*M.cols+x]||0)+","; s+="\n"; }
+      s+="};\n";
+      if(sc.sprites&&sc.sprites.length){ s+="static const scene_sprite_t MOBS_"+id+"["+sc.sprites.length+"] = {\n";
+        sc.sprites.forEach(sp=>{ const pat=(sp.slot!=null&&spat[sp.slot]!==undefined)?spat[sp.slot]:sp.pat;
+          s+="\t{ "+sp.x+", "+sp.y+", "+pat+", "+sp.col+" },\n"; }); s+="};\n"; }
+      s+="\n";
+    });
+    s+="/* grafo: forward + definición (enlace externo) */\n";
+    s+=scenes.map(sc=>"extern const scene_t "+scnId[sc.id]+";").join("\n")+"\n\n";
+    scenes.forEach(sc=>{ const id=scnId[sc.id], M=sc.map;
+      const mobs=(sc.sprites&&sc.sprites.length)? "MOBS_"+id : "0";
+      const ex=sc.exits.map(tid=>{ if(tid==null||idIndex(tid)<0) return "0"; return "&"+scnId[tid]; });
+      let music=sc.music||0; if(music>has.songs){ warns.push("La escena "+id+" usa música "+music+" pero solo hay "+has.songs+" pista(s)."); }
+      s+="const scene_t "+id+" = {\n\t&TILESET, MAP_"+id+", "+M.cols+", "+M.rows+", "+mobs+", "+
+         (sc.sprites?sc.sprites.length:0)+", "+music+",\n\t{ "+ex[0]+", "+ex[1]+", "+ex[2]+", "+ex[3]+" }\n};\n";
+    });
+    s+="\n";
+  }
+
+  /* ---------- MUSICA ---------- */
+  if(has.songs){
+    s+="/* ===== MUSICA ===== */\n";
+    const CH="ABC";
+    songs.forEach((sg,i)=>{ const id=songId[i];
+      for(let c=0;c<3;c++){ s+="static const uint8_t "+id+"_"+CH[c]+"["+sg.rows+"] = {\n\t";
+        for(let r=0;r<sg.rows;r++){ const ev=sg.ch[c][r];
+          const tok=(ev===null)?"MUSIC_HOLD":(ev==="off")?"MUSIC_OFF":"MUSIC_NOTE("+ev+")";
+          s+=tok+","+((r%8===7)?"\n\t":" "); }
+        s=s.replace(/\n\t$/,"\n").replace(/ $/,"")+"};\n";
+      }
+      s+="static const song_t "+id+" = { { "+id+"_A, "+id+"_B, "+id+"_C }, "+sg.rows+", "+sg.speed+", "+sg.volume+" };\n\n";
+    });
+    s+="static const song_t *const SONGS[] = {\n\t"+songs.map((_,i)=>"&"+songId[i]).join(", ")+"\n};\n";
+    s+="#define SONG_COUNT "+songs.length+"\n\n";
+  }
+
+  /* ---------- HELPER de arranque de escena ---------- */
+  if(has.scenes){
+    s+="/* Carga una escena y (si la hay) arranca su música. */\n";
+    s+="static void assets_start_scene(const scene_t *sc)\n{\n\tscene_load(sc);\n";
+    if(has.songs) s+="\tif (sc->music && sc->music <= SONG_COUNT) music_play(SONGS[sc->music - 1]);\n\telse music_stop();\n";
+    s+="}\n\n";
+  }
+
+  s+="#endif /* MULTIEIGHTIES_ASSETS_H */\n";
+
+  if(!has.sprites&&!has.tiles&&!has.scenes&&!has.songs)
+    warns.push("No hay datos en ninguna herramienta. Crea sprites/tiles/escenas/música primero (y sírvelos con «make tools»).");
+
+  lastCode=s;
+  render(has, {spriteSrc,tileSrc}, warns, scenes, songs, spriteSlots, mixed, anySize);
+}
+
+/* ===================== Render de UI ================================= */
+function card(big,lbl,src,empty){ return '<div class="card'+(empty?" empty":"")+'"><div class="big">'+big+
+  '</div><div class="lbl">'+lbl+'</div><div class="src">'+(src||"")+'</div></div>'; }
+function render(has,src,warns,scenes,songs,spriteSlots,mixed,anySize){
+  document.getElementById("cards").innerHTML=
+    card(has.sprites,"SPRITES",has.sprites?src.spriteSrc:"", !has.sprites)+
+    card(has.tiles,"TILES",has.tiles?src.tileSrc:"", !has.tiles)+
+    card(has.scenes,"ESCENAS","escenarios", !has.scenes)+
+    card(has.songs,"PISTAS","música", !has.songs);
+  const w=document.getElementById("warns");
+  if(warns.length) w.innerHTML='<ul class="warns">'+warns.map(x=>"<li>"+x+"</li>").join("")+"</ul>";
+  else w.innerHTML='<p class="ok">✓ Todo consistente, sin avisos.</p>';
+  document.getElementById("code").value=lastCode;
+
+  /* uso */
+  const size = anySize===8?"VDP_SPRITE_8":"VDP_SPRITE_16";
+  const first = scenes.length? "&"+identBase(scenes[0].name,"SCENE") : "&MI_ESCENA";
+  let u="";
+  u+="1) Copia assets.h junto a tu main.c (o descárgalo).\n";
+  u+="2) En main.c:\n\n";
+  u+="   #include \"assets.h\"\n\n";
+  u+="   void game_main(void){\n";
+  u+="       vdp_set_mode(VDP_GRAPHIC1);\n";
+  if(has.sprites) u+="       vdp_sprite_config("+size+", 0);\n       assets_load_sprites();\n";
+  if(has.scenes)  u+="       assets_start_scene("+first+");\n";
+  u+="       for(;;){\n           vdp_wait_vsync();\n";
+  if(has.songs)   u+="           music_tick();\n";
+  u+="       }\n   }\n";
+  document.getElementById("usage").textContent=u;
+}
+
+/* ===================== Acciones ===================================== */
+document.getElementById("reload").onclick=generate;
+document.getElementById("copy").onclick=()=>{ navigator.clipboard?.writeText(lastCode).then(()=>{
+  const b=document.getElementById("copy"),o=b.textContent; b.textContent="COPIADO ✓"; b.classList.add("on");
+  setTimeout(()=>{b.textContent=o;b.classList.remove("on");},900); }); };
+document.getElementById("download").onclick=()=>{
+  const blob=new Blob([lastCode],{type:"text/plain"}); const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="assets.h"; a.click(); URL.revokeObjectURL(a.href);
+};
+
+generate();
+</script>
+</body>
+</html>
