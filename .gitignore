@@ -1,0 +1,19 @@
+# Salida de compilacion (todo se regenera con `make`)
+/build/
+
+# Artefactos SDCC / z80 por si se generan fuera de build/
+*.rel
+*.ihx
+*.bin
+*.rom
+*.map
+*.lk
+*.noi
+*.sym
+*.lst
+*.asm
+*.rst
+*.adb
+
+# Sistema
+.DS_Store
